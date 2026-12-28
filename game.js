@@ -28,6 +28,16 @@ const level1Obstacles = [
 
 const level1Goal = { x: 805, y: 455, radius: 24 };
 
+const level1Relics = [
+  { x: 245, y: 485, collected: false },
+  { x: 385, y: 438, collected: false },
+  { x: 525, y: 446, collected: false },
+  { x: 695, y: 492, collected: false },
+];
+
+let relicCount = 0;
+const relicEffects = [];
+
 const player = {
   x: 195,
   y: 445,
@@ -97,6 +107,11 @@ playBtn.addEventListener("click", () => {
   levelCompleted = false;
   dragonAwareness = 0;
   dragonAlerted = false;
+  relicCount = 0;
+  relicEffects.length = 0;
+  for (const relic of level1Relics) {
+    relic.collected = false;
+  }
   player.x = 175;
   player.y = 465;
   menuOverlay.classList.add("hidden");
@@ -250,6 +265,30 @@ function update(deltaTime) {
         "The Dragon Awoke!",
         "You made too much noise or got too close! Hold C or Ctrl to sneak quietly past the dragon."
       );
+    }
+  }
+
+  // Check relic collection
+  if (gameStarted && !dragonAlerted) {
+    for (const relic of level1Relics) {
+      if (!relic.collected) {
+        const dist = Math.hypot(player.x - relic.x, player.y - (relic.y - 10));
+        if (dist < 30) {
+          relic.collected = true;
+          relicCount += 1;
+          relicEffects.push({ x: relic.x, y: relic.y - 14, radius: 8, alpha: 1 });
+        }
+      }
+    }
+  }
+
+  // Update relic collection animations
+  for (let i = relicEffects.length - 1; i >= 0; i--) {
+    const eff = relicEffects[i];
+    eff.radius += deltaTime * 75;
+    eff.alpha -= deltaTime * 2.2;
+    if (eff.alpha <= 0) {
+      relicEffects.splice(i, 1);
     }
   }
 
@@ -536,6 +575,59 @@ function drawObstacles() {
       ctx.ellipse(obs.x, obs.y, obs.rx, obs.ry, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+}
+
+function drawRelics() {
+  for (const relic of level1Relics) {
+    if (relic.collected) continue;
+
+    const floatY = relic.y - 14 + Math.sin(elapsedTime * 3.5 + relic.x) * 4;
+    const pulse = 0.75 + Math.sin(elapsedTime * 4 + relic.x) * 0.25;
+
+    // Magical cyan-gold aura
+    const glow = ctx.createRadialGradient(relic.x, floatY, 2, relic.x, floatY, 26);
+    glow.addColorStop(0, `rgba(130, 235, 255, ${0.55 * pulse})`);
+    glow.addColorStop(0.5, `rgba(255, 215, 110, ${0.25 * pulse})`);
+    glow.addColorStop(1, "rgba(130, 235, 255, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(relic.x, floatY, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Diamond-shaped magical relic
+    ctx.save();
+    ctx.translate(relic.x, floatY);
+    ctx.fillStyle = "#b8f4ff";
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(0, 10);
+    ctx.lineTo(-7, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffd97d";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawRelicEffects() {
+  for (const eff of relicEffects) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(140, 240, 255, ${eff.alpha})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(eff.x, eff.y, eff.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(255, 225, 120, ${eff.alpha})`;
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("+1", eff.x, eff.y - eff.radius * 0.4);
+    ctx.restore();
   }
 }
 
@@ -853,6 +945,19 @@ function drawAdventurer() {
     ctx.fillStyle = "#e6d8c3";
     ctx.font = "bold 11px Georgia, serif";
     ctx.fillText("DRAGON AWARENESS", canvas.width / 2, barY - 12);
+
+    // Relic counter (top-right below Level 1)
+    ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
+    ctx.strokeStyle = "#70d6ff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(canvas.width - 138, 58, 120, 30, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#b8f4ff";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.fillText(`RELICS: ${relicCount} / ${level1Relics.length}`, canvas.width - 78, 73);
     ctx.restore();
   }
 
@@ -998,11 +1103,13 @@ function draw() {
 
   drawStoneFloor();
   drawObstacles();
+  drawRelics();
   drawLevelGoal();
   drawSleepingDragon();
   drawDragonFlames();
   drawDashTrail();
   drawAdventurer();
+  drawRelicEffects();
   drawRockyWalls();
   drawAtmosphere();
 
@@ -1050,6 +1157,19 @@ function draw() {
     ctx.fillStyle = "#e6d8c3";
     ctx.font = "bold 11px Georgia, serif";
     ctx.fillText("DRAGON AWARENESS", canvas.width / 2, barY - 12);
+
+    // Relic counter (top-right below Level 1)
+    ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
+    ctx.strokeStyle = "#70d6ff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(canvas.width - 138, 58, 120, 30, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#b8f4ff";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.fillText(`RELICS: ${relicCount} / ${level1Relics.length}`, canvas.width - 78, 73);
     ctx.restore();
   }
 
