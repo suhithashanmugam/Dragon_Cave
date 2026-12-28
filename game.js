@@ -421,9 +421,11 @@ function drawSleepingDragon() {
     }
   }
 
-  // Folded leathery wing (draped over the back)
+  // Folded leathery wing (draped over the back with subtle breathing & tilt)
+  const wingTilt = Math.sin(elapsedTime * 1.35 - 0.5) * 0.035;
   ctx.save();
   ctx.translate(20, -62 + wingRise);
+  ctx.rotate(wingTilt);
   const wingGrad = ctx.createLinearGradient(-40, -50, 75, 35);
   wingGrad.addColorStop(0, "#75191d");
   wingGrad.addColorStop(0.6, "#3b0c12");
