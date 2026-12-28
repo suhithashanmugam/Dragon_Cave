@@ -296,9 +296,13 @@ function drawAdventurer() {
   // Natural stride bob, leg swing, arm swing, and forward lean
   const bob = isMoving
     ? Math.abs(Math.sin(player.walkCycle)) * -4.5 * speedRatio
-    : Math.sin(elapsedTime * 2.6) * 2.5;
+    : Math.sin(elapsedTime * 2.4) * 2.5;
   const legSwing = isMoving ? Math.sin(player.walkCycle) * 6 * speedRatio : 0;
-  const armSwing = isMoving ? Math.sin(player.walkCycle) * 0.22 * speedRatio : 0;
+  const armSwing = isMoving
+    ? Math.sin(player.walkCycle) * 0.22 * speedRatio
+    : Math.sin(elapsedTime * 1.8) * 0.06;
+  const idleBreath = isMoving ? 1 : 1 + Math.sin(elapsedTime * 2.4) * 0.025;
+  const isBlinking = !isMoving && elapsedTime % 4.2 > 4.05;
   const lean = (player.vx / player.speed) * 0.08;
   const depthScale = 0.92 + ((floorY - 420) / 104) * 0.14;
 
@@ -344,7 +348,9 @@ function drawAdventurer() {
   ctx.fillRect(-11 + legSwing, -6, 9, 6);
   ctx.fillRect(3 - legSwing, -6, 9, 6);
 
-  // Golden breastplate / torso
+  // Golden breastplate / torso (subtle breathing expansion when idle)
+  ctx.save();
+  ctx.scale(idleBreath, 1);
   const armorGrad = ctx.createLinearGradient(-12, -62, 12, -22);
   armorGrad.addColorStop(0, "#ffe896");
   armorGrad.addColorStop(0.5, "#e0a534");
@@ -353,6 +359,7 @@ function drawAdventurer() {
   ctx.beginPath();
   ctx.roundRect(-12, -60, 24, 38, 5);
   ctx.fill();
+  ctx.restore();
 
   // Glowing chest emblem
   ctx.fillStyle = "#70e4ff";
@@ -382,11 +389,13 @@ function drawAdventurer() {
   ctx.closePath();
   ctx.fill();
 
-  // Visor & glowing eyes
+  // Visor & glowing eyes (with occasional idle blink)
   ctx.fillStyle = "#1c1218";
   ctx.fillRect(-7, -74, 15, 5);
-  ctx.fillStyle = "#7ef0ff";
-  ctx.fillRect(1, -73, 4, 3);
+  if (!isBlinking) {
+    ctx.fillStyle = "#7ef0ff";
+    ctx.fillRect(1, -73, 4, 3);
+  }
 
   // Gleaming golden sword held forward with natural arm swing
   ctx.save();
