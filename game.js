@@ -34,6 +34,7 @@ const player = {
 };
 
 const dashTrail = [];
+const dragonFlames = [];
 
 const keys = {};
 
@@ -196,6 +197,34 @@ function update(deltaTime) {
     if (light.y < -10) {
       light.y = canvas.height - 95;
       light.x = Math.random() * canvas.width;
+    }
+  }
+
+  // Magical fire-breathing cycle (gentle exhale every ~4 seconds)
+  const breathCycle = elapsedTime % 4.5;
+  if (breathCycle < 1.3 && Math.random() < 0.75) {
+    dragonFlames.push({
+      x: 556,
+      y: 410 + (Math.random() - 0.5) * 6,
+      vx: -(Math.random() * 110 + 70),
+      vy: (Math.random() - 0.65) * 35,
+      radius: Math.random() * 9 + 5,
+      alpha: 0.85,
+      life: 0,
+      maxLife: Math.random() * 0.55 + 0.45,
+      isMagic: Math.random() > 0.72,
+    });
+  }
+
+  for (let i = dragonFlames.length - 1; i >= 0; i--) {
+    const f = dragonFlames[i];
+    f.life += deltaTime;
+    f.x += f.vx * deltaTime;
+    f.y += f.vy * deltaTime;
+    f.radius += deltaTime * 14;
+    f.alpha = Math.max(0, 0.85 * (1 - f.life / f.maxLife));
+    if (f.life >= f.maxLife) {
+      dragonFlames.splice(i, 1);
     }
   }
 }
@@ -529,6 +558,28 @@ function drawSleepingDragon() {
   ctx.restore();
 }
 
+function drawDragonFlames() {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const f of dragonFlames) {
+    const grad = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, f.radius);
+    if (f.isMagic) {
+      grad.addColorStop(0, `rgba(180, 245, 255, ${f.alpha})`);
+      grad.addColorStop(0.5, `rgba(80, 190, 255, ${f.alpha * 0.6})`);
+      grad.addColorStop(1, "rgba(80, 190, 255, 0)");
+    } else {
+      grad.addColorStop(0, `rgba(255, 235, 130, ${f.alpha})`);
+      grad.addColorStop(0.45, `rgba(255, 115, 30, ${f.alpha * 0.75})`);
+      grad.addColorStop(1, "rgba(180, 30, 10, 0)");
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawDashTrail() {
   for (const ghost of dashTrail) {
     ctx.save();
@@ -708,6 +759,7 @@ function draw() {
 
   drawStoneFloor();
   drawSleepingDragon();
+  drawDragonFlames();
   drawDashTrail();
   drawAdventurer();
   drawAtmosphere();
