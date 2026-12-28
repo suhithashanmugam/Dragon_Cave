@@ -17,6 +17,12 @@ const pauseOverlay = document.getElementById("pauseOverlay");
 const resumeBtn = document.getElementById("resumeBtn");
 const restartBtn = document.getElementById("restartBtn");
 const mainMenuBtn = document.getElementById("mainMenuBtn");
+const gameOverOverlay = document.getElementById("gameOverOverlay");
+const gameOverTitle = document.getElementById("gameOverTitle");
+const gameOverReason = document.getElementById("gameOverReason");
+const gameOverScore = document.getElementById("gameOverScore");
+const gameOverRestartBtn = document.getElementById("gameOverRestartBtn");
+const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
 
 // Web Audio API Synthesizer for Ambient Music & Sound Effects
 let audioCtx = null;
@@ -281,10 +287,9 @@ function damagePlayer(amount) {
   playHurt();
 
   if (player.health <= 0) {
-    dragonAlerted = true;
-    openModal(
+    showGameOver(
       "You Were Defeated!",
-      "Your health ran out! Avoid stalagmites and moving shadow orbs. Click Back to retry."
+      "Your health ran out in the depths of the Dragon Cave."
     );
   }
 }
@@ -316,6 +321,25 @@ mainMenuBtn.addEventListener("click", () => {
   isPaused = false;
   gameStarted = false;
   pauseOverlay.classList.add("hidden");
+  menuOverlay.classList.remove("hidden");
+});
+
+function showGameOver(title, reason) {
+  dragonAlerted = true;
+  gameOverTitle.textContent = title;
+  gameOverReason.textContent = reason;
+  gameOverScore.textContent = `FINAL SCORE: ${score}`;
+  gameOverOverlay.classList.remove("hidden");
+}
+
+gameOverRestartBtn.addEventListener("click", () => {
+  gameOverOverlay.classList.add("hidden");
+  loadLevel(currentLevel);
+});
+
+gameOverMenuBtn.addEventListener("click", () => {
+  gameOverOverlay.classList.add("hidden");
+  gameStarted = false;
   menuOverlay.classList.remove("hidden");
 });
 
@@ -500,10 +524,9 @@ function update(deltaTime) {
   if (gameStarted && !levelCompleted && !dragonAlerted) {
     timeLeft = Math.max(0, timeLeft - deltaTime);
     if (timeLeft <= 0) {
-      dragonAlerted = true;
-      openModal(
-        "Time's Up! Game Over",
-        "You ran out of time in the Dragon's Chamber! Click Back to retry."
+      showGameOver(
+        "Time's Up!",
+        "You ran out of time before escaping the Dragon's Chamber."
       );
     }
   }
@@ -530,11 +553,10 @@ function update(deltaTime) {
     dragonAwareness = Math.max(0, Math.min(100, dragonAwareness + awarenessRate * deltaTime));
 
     if (dragonAwareness >= 100) {
-      dragonAlerted = true;
       playDragonAlert();
-      openModal(
+      showGameOver(
         "The Dragon Awoke!",
-        "You made too much noise or got too close! Click Back to retry this level."
+        "You made too much noise or got too close! Use Sneak (C / Ctrl) to stay quiet."
       );
     }
   }

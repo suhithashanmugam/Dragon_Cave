@@ -46,6 +46,18 @@
         </div>
       </div>
     </div>
+
+    <div id="gameOverOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="modal-box">
+        <h2 id="gameOverTitle" class="modal-title" style="color: #ff6b57;">Game Over</h2>
+        <p id="gameOverReason" class="modal-body"></p>
+        <p id="gameOverScore" class="modal-body" style="color: #ffe59e; font-weight: bold; font-size: 1.2rem;"></p>
+        <div class="menu-buttons" style="width: 100%;">
+          <button id="gameOverRestartBtn" class="menu-btn primary" type="button">Restart</button>
+          <button id="gameOverMenuBtn" class="menu-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="game.js"></script>
