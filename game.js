@@ -104,20 +104,25 @@ function loadLevel(levelNum) {
   player.y = lvl.playerStart.y;
   player.vx = 0;
   player.vy = 0;
+  player.health = player.maxHealth;
+  player.invulnTimer = 0;
 }
 
 let relicCount = 0;
 const relicEffects = [];
 
 const player = {
-  x: 195,
-  y: 445,
+  x: 160,
+  y: 290,
   vx: 0,
   vy: 0,
   speed: 240,
   facing: 1,
   scaleX: 1,
   walkCycle: 0,
+  health: 100,
+  maxHealth: 100,
+  invulnTimer: 0,
   isSneaking: false,
   isDashing: false,
   dashTime: 0,
@@ -161,6 +166,20 @@ const crystals = [
   { x: 855, y: 450, scale: 0.95, tilt: -0.25 },
   { x: 480, y: 88, scale: 0.75, tilt: 3.14 },
 ];
+
+function damagePlayer(amount) {
+  if (player.invulnTimer > 0 || levelCompleted || dragonAlerted) return;
+  player.health = Math.max(0, player.health - amount);
+  player.invulnTimer = 1.0;
+
+  if (player.health <= 0) {
+    dragonAlerted = true;
+    openModal(
+      "You Were Defeated!",
+      "Your health ran out! Avoid stalagmites and moving shadow orbs. Click Back to retry."
+    );
+  }
+}
 
 function openModal(title, body) {
   modalTitle.textContent = title;
@@ -295,6 +314,10 @@ function update(deltaTime) {
 
   const activeLevel = getActiveLevel();
 
+  if (player.invulnTimer > 0) {
+    player.invulnTimer = Math.max(0, player.invulnTimer - deltaTime);
+  }
+
   // Push player smoothly out of static cave obstacles
   for (const obs of activeLevel.obstacles) {
     const dx = player.x - obs.x;
@@ -303,6 +326,9 @@ function update(deltaTime) {
     if (dist < 1 && dist > 0.001) {
       player.x = obs.x + (dx / dist);
       player.y = obs.y + (dy / dist);
+      if (gameStarted && obs.type === "stalagmite") {
+        damagePlayer(25);
+      }
     }
   }
 
@@ -377,11 +403,7 @@ function update(deltaTime) {
       const hx = h.x1 + (h.x2 - h.x1) * t;
       const hy = h.y1 + (h.y2 - h.y1) * t;
       if (Math.hypot(player.x - hx, player.y - (hy - 12)) < h.radius + 12) {
-        dragonAlerted = true;
-        openModal(
-          "Hit by a Cave Hazard!",
-          "Watch the moving shadow orbs' paths and time your movement! Click Back to retry Level 2."
-        );
+        damagePlayer(35);
         break;
       }
     }
@@ -1063,6 +1085,10 @@ function drawDashTrail() {
 }
 
 function drawAdventurer() {
+  if (player.invulnTimer > 0 && Math.floor(elapsedTime * 16) % 2 === 0) {
+    return;
+  }
+
   const x = player.x;
   const floorY = player.y;
   const speedRatio = Math.min(1, Math.hypot(player.vx, player.vy) / player.speed);
@@ -1084,7 +1110,36 @@ function drawAdventurer() {
   // Warm golden aura (dims to a cool stealthy blue-silver tint when sneaking)
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
   if (gameStarted) {
-    // Level 1 badge (top-right)
+    // Player Health Bar (top-left)
+    ctx.save();
+    const hpW = 160;
+    const hpH = 12;
+    const hpX = 22;
+    const hpY = 26;
+
+    ctx.fillStyle = "rgba(12, 14, 24, 0.8)";
+    ctx.strokeStyle = "#6b4d36";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(hpX - 4, hpY - 4, hpW + 8, hpH + 8, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    const hpFill = (player.health / player.maxHealth) * hpW;
+    ctx.fillStyle = player.health > 50 ? "#48d17a" : player.health > 25 ? "#f5a623" : "#ff4444";
+    if (hpFill > 0) {
+      ctx.beginPath();
+      ctx.roundRect(hpX, hpY, hpFill, hpH, 4);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#e6d8c3";
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`HEALTH: ${player.health}%`, hpX, hpY - 12);
+    ctx.restore();
+
+    // Level badge (top-right)
     ctx.save();
     ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
     ctx.strokeStyle = "#c99746";
@@ -1313,7 +1368,36 @@ function draw() {
   drawAtmosphere();
 
   if (gameStarted) {
-    // Level 1 badge (top-right)
+    // Player Health Bar (top-left)
+    ctx.save();
+    const hpW = 160;
+    const hpH = 12;
+    const hpX = 22;
+    const hpY = 26;
+
+    ctx.fillStyle = "rgba(12, 14, 24, 0.8)";
+    ctx.strokeStyle = "#6b4d36";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(hpX - 4, hpY - 4, hpW + 8, hpH + 8, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    const hpFill = (player.health / player.maxHealth) * hpW;
+    ctx.fillStyle = player.health > 50 ? "#48d17a" : player.health > 25 ? "#f5a623" : "#ff4444";
+    if (hpFill > 0) {
+      ctx.beginPath();
+      ctx.roundRect(hpX, hpY, hpFill, hpH, 4);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#e6d8c3";
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`HEALTH: ${player.health}%`, hpX, hpY - 12);
+    ctx.restore();
+
+    // Level badge (top-right)
     ctx.save();
     ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
     ctx.strokeStyle = "#c99746";
@@ -1393,7 +1477,7 @@ function draw() {
     ctx.strokeStyle = "#70c4ff";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(18, 18, 118, 32, 6);
+    ctx.roundRect(18, 56, 118, 32, 6);
     ctx.fill();
     ctx.stroke();
 
@@ -1401,7 +1485,7 @@ function draw() {
     ctx.font = "bold 14px Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("SNEAKING", 77, 34);
+    ctx.fillText("SNEAKING", 77, 72);
     ctx.restore();
   }
 }
