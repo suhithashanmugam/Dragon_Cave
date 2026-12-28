@@ -337,10 +337,17 @@ playBtn.addEventListener("click", () => {
 });
 
 instructionsBtn.addEventListener("click", () => {
-  openModal(
-    "Instructions",
-    "Move with Arrow Keys or WASD. Hold C or Ctrl to Sneak quietly. Press Space or Shift to Dash."
-  );
+  openModal("Instructions", "");
+  modalBody.innerHTML = `
+    <div style="text-align:left; font-size:0.92rem; line-height:1.55;">
+      <p><strong>Controls:</strong> Move with <b>Arrow Keys</b> or <b>WASD</b>. Press <b>Esc</b> or <b>P</b> to Pause.</p>
+      <p><strong>Dash (Space / Shift):</strong> Burst forward quickly. <em>Warning:</em> Dashing makes loud noise!</p>
+      <p><strong>Sneak (Hold C / Ctrl):</strong> Move quietly to keep <b>Dragon Awareness</b> low.</p>
+      <p><strong>Dragon Danger:</strong> Getting too close or making noise wakes the dragon (100% = Game Over).</p>
+      <p><strong>Level 1:</strong> Collect <b>4 Relics</b> &amp; reach the Runic Gate within <b>60s</b>.</p>
+      <p><strong>Level 2 (Final):</strong> Collect <b>6 Relics</b>, activate <b>2 Runic Seals</b>, dodge shadow orbs, and reach the final Runic Gate within <b>90s</b>.</p>
+    </div>
+  `;
 });
 
 settingsBtn.addEventListener("click", () => {
