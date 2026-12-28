@@ -22,6 +22,7 @@ const player = {
   facing: 1,
   scaleX: 1,
   walkCycle: 0,
+  isSneaking: false,
   isDashing: false,
   dashTime: 0,
   dashDuration: 0.18,
@@ -82,7 +83,7 @@ playBtn.addEventListener("click", () => {
 instructionsBtn.addEventListener("click", () => {
   openModal(
     "Instructions",
-    "Move with Arrow Keys or WASD. Press Space or Shift to Dash. Explore the mysterious dragon cave and stay sharp!"
+    "Move with Arrow Keys or WASD. Hold C or Ctrl to Sneak quietly. Press Space or Shift to Dash."
   );
 });
 
@@ -113,13 +114,24 @@ function update(deltaTime) {
     moveY *= inv;
   }
 
-  // Dash cooldown & trigger (Space or Shift)
+  // Sneak mode (hold C or Ctrl)
+  player.isSneaking =
+    menuOverlay.classList.contains("hidden") &&
+    Boolean(keys["KeyC"] || keys["ControlLeft"] || keys["ControlRight"]);
+
+  // Dash cooldown & trigger (Space or Shift, disabled while sneaking)
   if (player.dashCooldownTimer > 0) {
     player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - deltaTime);
   }
 
   const dashPressed = keys["Space"] || keys["ShiftLeft"] || keys["ShiftRight"];
-  if (dashPressed && !player.isDashing && player.dashCooldownTimer <= 0 && menuOverlay.classList.contains("hidden")) {
+  if (
+    dashPressed &&
+    !player.isDashing &&
+    !player.isSneaking &&
+    player.dashCooldownTimer <= 0 &&
+    menuOverlay.classList.contains("hidden")
+  ) {
     player.isDashing = true;
     player.dashTime = player.dashDuration;
     player.dashCooldownTimer = player.dashCooldown;
@@ -137,10 +149,11 @@ function update(deltaTime) {
       player.isDashing = false;
     }
   } else {
-    // Smooth velocity interpolation
+    // Smooth velocity interpolation (slower, quieter movement when sneaking)
+    const activeSpeed = player.isSneaking ? player.speed * 0.45 : player.speed;
     const smoothing = Math.min(1, deltaTime * 14);
-    player.vx += (moveX * player.speed - player.vx) * smoothing;
-    player.vy += (moveY * player.speed * 0.65 - player.vy) * smoothing;
+    player.vx += (moveX * activeSpeed - player.vx) * smoothing;
+    player.vy += (moveY * activeSpeed * 0.65 - player.vy) * smoothing;
   }
 
   // Fade out dash afterimages
@@ -364,11 +377,17 @@ function drawAdventurer() {
   const lean = (player.vx / player.speed) * 0.08;
   const depthScale = 0.92 + ((floorY - 420) / 104) * 0.14;
 
-  // Warm golden aura so the character stands out clearly against the dark cave
+  // Warm golden aura (dims to a cool stealthy blue-silver tint when sneaking)
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
-  aura.addColorStop(0, "rgba(255, 210, 90, 0.35)");
-  aura.addColorStop(0.6, "rgba(255, 165, 45, 0.12)");
-  aura.addColorStop(1, "rgba(255, 165, 45, 0)");
+  if (player.isSneaking) {
+    aura.addColorStop(0, "rgba(110, 190, 255, 0.24)");
+    aura.addColorStop(0.6, "rgba(80, 140, 210, 0.08)");
+    aura.addColorStop(1, "rgba(80, 140, 210, 0)");
+  } else {
+    aura.addColorStop(0, "rgba(255, 210, 90, 0.35)");
+    aura.addColorStop(0.6, "rgba(255, 165, 45, 0.12)");
+    aura.addColorStop(1, "rgba(255, 165, 45, 0)");
+  }
   ctx.fillStyle = aura;
   ctx.beginPath();
   ctx.arc(x, floorY - 45, 68, 0, Math.PI * 2);
@@ -382,7 +401,8 @@ function drawAdventurer() {
 
   ctx.save();
   ctx.translate(x, floorY + bob);
-  ctx.scale(player.scaleX * depthScale, depthScale);
+  const crouchScaleY = player.isSneaking ? 0.86 : 1;
+  ctx.scale(player.scaleX * depthScale, depthScale * crouchScaleY);
   ctx.rotate(lean * player.facing);
 
   // Flowing crimson-amber cape
@@ -504,6 +524,24 @@ function draw() {
   drawDashTrail();
   drawAdventurer();
   drawAtmosphere();
+
+  if (player.isSneaking) {
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
+    ctx.strokeStyle = "#70c4ff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(18, 18, 118, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#b8e6ff";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("SNEAKING", 77, 34);
+    ctx.restore();
+  }
 }
 
 function gameLoop(timestamp) {
