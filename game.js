@@ -130,8 +130,8 @@ const levels = {
     name: "LEVEL 1",
     timeLimit: 60,
     playerStart: { x: 160, y: 290 },
-    dragonPos: { x: 680, y: 260 },
-    goal: { x: 810, y: 290, radius: 26 },
+    dragonPos: { x: 480, y: 290 },
+    goal: { x: 825, y: 145, radius: 26 },
     awarenessMultiplier: 1.0,
     floorInner: "#26233a",
     floorMid: "#191728",
@@ -145,17 +145,17 @@ const levels = {
     ],
     relics: [
       { x: 210, y: 160, collected: false },
-      { x: 410, y: 260, collected: false },
+      { x: 320, y: 155, collected: false },
       { x: 250, y: 420, collected: false },
-      { x: 640, y: 430, collected: false },
+      { x: 680, y: 425, collected: false },
     ],
   },
   2: {
     name: "LEVEL 2 (FINAL)",
     timeLimit: 90,
     playerStart: { x: 145, y: 290 },
-    dragonPos: { x: 690, y: 270 },
-    goal: { x: 820, y: 155, radius: 26 },
+    dragonPos: { x: 480, y: 290 },
+    goal: { x: 825, y: 145, radius: 26 },
     awarenessMultiplier: 1.6,
     floorInner: "#241938",
     floorMid: "#150e24",
@@ -170,12 +170,12 @@ const levels = {
       { type: "stalagmite", x: 670, y: 390, rx: 24, ry: 20 },
     ],
     relics: [
-      { x: 190, y: 150, collected: false },
-      { x: 320, y: 435, collected: false },
-      { x: 445, y: 235, collected: false },
-      { x: 585, y: 145, collected: false },
-      { x: 610, y: 355, collected: false },
-      { x: 765, y: 425, collected: false },
+      { x: 165, y: 145, collected: false },
+      { x: 335, y: 445, collected: false },
+      { x: 305, y: 145, collected: false },
+      { x: 635, y: 145, collected: false },
+      { x: 635, y: 325, collected: false },
+      { x: 775, y: 435, collected: false },
     ],
     seals: [
       { x: 185, y: 425, activated: false },
@@ -556,7 +556,14 @@ function update(deltaTime) {
 
     let awarenessRate = -12; // Slowly calms down when quiet/far
 
-    if (player.isDashing && distToDragon < 380) {
+    if (distToDragon < 95) {
+      // Dragon attacks when player gets very close
+      if (player.invulnTimer <= 0) {
+        playDragonAlert();
+        damagePlayer(40);
+      }
+      awarenessRate = 65 * activeLevel.awarenessMultiplier;
+    } else if (player.isDashing && distToDragon < 380) {
       awarenessRate = 75 * activeLevel.awarenessMultiplier;
     } else if (distToDragon < 150) {
       awarenessRate = (player.isSneaking ? 12 : 45) * activeLevel.awarenessMultiplier;
@@ -670,9 +677,10 @@ function update(deltaTime) {
   // Magical fire-breathing cycle (gentle exhale every ~4 seconds)
   const breathCycle = elapsedTime % 4.5;
   if (breathCycle < 1.3 && Math.random() < 0.75) {
+    const dPos = getActiveLevel().dragonPos;
     dragonFlames.push({
-      x: 526,
-      y: 244 + (Math.random() - 0.5) * 6,
+      x: dPos.x - 115,
+      y: dPos.y - 12 + (Math.random() - 0.5) * 6,
       vx: -(Math.random() * 110 + 70),
       vy: (Math.random() - 0.65) * 35,
       radius: Math.random() * 9 + 5,
@@ -1086,6 +1094,7 @@ function drawSleepingDragon() {
 
   ctx.save();
   ctx.translate(baseX, baseY);
+  ctx.scale(0.75, 0.75);
 
   // Warm ambient dragon-heat glow on the cave floor
   const heatGlow = ctx.createRadialGradient(-30, -35, 15, -30, -35, 180);
@@ -1325,7 +1334,7 @@ function drawAdventurer() {
   const idleBreath = isMoving ? 1 : 1 + Math.sin(elapsedTime * 2.4) * 0.025;
   const isBlinking = !isMoving && elapsedTime % 4.2 > 4.05;
   const lean = (player.vx / player.speed) * 0.08;
-  const depthScale = 0.92 + ((floorY - 125) / 360) * 0.14;
+  const depthScale = (0.92 + ((floorY - 125) / 360) * 0.14) * 0.78;
 
   // Warm golden aura (dims to a cool stealthy blue-silver tint when sneaking)
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
