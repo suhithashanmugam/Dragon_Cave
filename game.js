@@ -22,7 +22,17 @@ const player = {
   facing: 1,
   scaleX: 1,
   walkCycle: 0,
+  isDashing: false,
+  dashTime: 0,
+  dashDuration: 0.18,
+  dashCooldown: 1.2,
+  dashCooldownTimer: 0,
+  dashSpeed: 680,
+  dashDirX: 1,
+  dashDirY: 0,
 };
+
+const dashTrail = [];
 
 const keys = {};
 
@@ -72,7 +82,7 @@ playBtn.addEventListener("click", () => {
 instructionsBtn.addEventListener("click", () => {
   openModal(
     "Instructions",
-    "Explore the mysterious dragon cave, avoid hidden traps, and uncover ancient treasures. Controls will be added with gameplay."
+    "Move with Arrow Keys or WASD. Press Space or Shift to Dash. Explore the mysterious dragon cave and stay sharp!"
   );
 });
 
@@ -103,10 +113,43 @@ function update(deltaTime) {
     moveY *= inv;
   }
 
-  // Smooth velocity interpolation
-  const smoothing = Math.min(1, deltaTime * 14);
-  player.vx += (moveX * player.speed - player.vx) * smoothing;
-  player.vy += (moveY * player.speed * 0.65 - player.vy) * smoothing;
+  // Dash cooldown & trigger (Space or Shift)
+  if (player.dashCooldownTimer > 0) {
+    player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - deltaTime);
+  }
+
+  const dashPressed = keys["Space"] || keys["ShiftLeft"] || keys["ShiftRight"];
+  if (dashPressed && !player.isDashing && player.dashCooldownTimer <= 0 && menuOverlay.classList.contains("hidden")) {
+    player.isDashing = true;
+    player.dashTime = player.dashDuration;
+    player.dashCooldownTimer = player.dashCooldown;
+    player.dashDirX = moveX !== 0 || moveY !== 0 ? moveX : player.facing;
+    player.dashDirY = moveY;
+  }
+
+  if (player.isDashing) {
+    player.dashTime -= deltaTime;
+    player.vx = player.dashDirX * player.dashSpeed;
+    player.vy = player.dashDirY * player.dashSpeed * 0.65;
+
+    dashTrail.push({ x: player.x, y: player.y, alpha: 0.65, facing: player.scaleX });
+    if (player.dashTime <= 0) {
+      player.isDashing = false;
+    }
+  } else {
+    // Smooth velocity interpolation
+    const smoothing = Math.min(1, deltaTime * 14);
+    player.vx += (moveX * player.speed - player.vx) * smoothing;
+    player.vy += (moveY * player.speed * 0.65 - player.vy) * smoothing;
+  }
+
+  // Fade out dash afterimages
+  for (let i = dashTrail.length - 1; i >= 0; i--) {
+    dashTrail[i].alpha -= deltaTime * 3.2;
+    if (dashTrail[i].alpha <= 0) {
+      dashTrail.splice(i, 1);
+    }
+  }
 
   player.x += player.vx * deltaTime;
   player.y += player.vy * deltaTime;
@@ -287,6 +330,21 @@ function drawStoneFloor() {
   }
 }
 
+function drawDashTrail() {
+  for (const ghost of dashTrail) {
+    ctx.save();
+    ctx.globalAlpha = ghost.alpha * 0.55;
+    const grad = ctx.createRadialGradient(ghost.x, ghost.y - 42, 4, ghost.x, ghost.y - 42, 34);
+    grad.addColorStop(0, "rgba(255, 225, 120, 0.9)");
+    grad.addColorStop(1, "rgba(255, 150, 40, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(ghost.x, ghost.y - 42, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 function drawAdventurer() {
   const x = player.x;
   const floorY = player.y;
@@ -443,6 +501,7 @@ function draw() {
   }
 
   drawStoneFloor();
+  drawDashTrail();
   drawAdventurer();
   drawAtmosphere();
 }
