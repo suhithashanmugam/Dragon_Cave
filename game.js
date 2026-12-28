@@ -72,6 +72,11 @@ const levels = {
       { x: 185, y: 425, activated: false },
       { x: 530, y: 145, activated: false },
     ],
+    hazards: [
+      { x1: 215, y1: 165, x2: 215, y2: 410, speed: 1.6, phase: 0, radius: 14 },
+      { x1: 350, y1: 145, x2: 495, y2: 425, speed: 1.3, phase: 1.5, radius: 15 },
+      { x1: 600, y1: 165, x2: 600, y2: 420, speed: 1.8, phase: 3.1, radius: 14 },
+    ],
   },
 };
 
@@ -361,6 +366,23 @@ function update(deltaTime) {
       if (!seal.activated && Math.hypot(player.x - seal.x, player.y - seal.y) < 30) {
         seal.activated = true;
         relicEffects.push({ x: seal.x, y: seal.y - 10, radius: 10, alpha: 1 });
+      }
+    }
+  }
+
+  // Check Level 2 moving cave hazards
+  if (gameStarted && !levelCompleted && !dragonAlerted && activeLevel.hazards) {
+    for (const h of activeLevel.hazards) {
+      const t = (Math.sin(elapsedTime * h.speed + h.phase) + 1) / 2;
+      const hx = h.x1 + (h.x2 - h.x1) * t;
+      const hy = h.y1 + (h.y2 - h.y1) * t;
+      if (Math.hypot(player.x - hx, player.y - (hy - 12)) < h.radius + 12) {
+        dragonAlerted = true;
+        openModal(
+          "Hit by a Cave Hazard!",
+          "Watch the moving shadow orbs' paths and time your movement! Click Back to retry Level 2."
+        );
+        break;
       }
     }
   }
@@ -663,6 +685,44 @@ function drawSeals() {
       ctx.fillStyle = "rgba(255, 200, 80, 0.35)";
       ctx.fill();
     }
+    ctx.restore();
+  }
+}
+
+function drawHazards() {
+  const hazards = getActiveLevel().hazards;
+  if (!hazards) return;
+
+  for (const h of hazards) {
+    const t = (Math.sin(elapsedTime * h.speed + h.phase) + 1) / 2;
+    const hx = h.x1 + (h.x2 - h.x1) * t;
+    const hy = h.y1 + (h.y2 - h.y1) * t;
+
+    // Subtle path line so the player can read and avoid the hazard
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 80, 120, 0.14)";
+    ctx.setLineDash([4, 6]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(h.x1, h.y1);
+    ctx.lineTo(h.x2, h.y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Glowing crimson-violet hazard orb
+    const glow = ctx.createRadialGradient(hx, hy - 12, 2, hx, hy - 12, h.radius + 14);
+    glow.addColorStop(0, "rgba(255, 95, 130, 0.85)");
+    glow.addColorStop(0.5, "rgba(180, 30, 90, 0.45)");
+    glow.addColorStop(1, "rgba(180, 30, 90, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(hx, hy - 12, h.radius + 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ff4d79";
+    ctx.beginPath();
+    ctx.arc(hx, hy - 12, h.radius * 0.55, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -1242,6 +1302,7 @@ function draw() {
   drawObstacles();
   drawSeals();
   drawRelics();
+  drawHazards();
   drawLevelGoal();
   drawSleepingDragon();
   drawDragonFlames();
