@@ -343,6 +343,190 @@ function drawStoneFloor() {
   }
 }
 
+function drawSleepingDragon() {
+  const baseX = 710;
+  const baseY = 426;
+  const breath = Math.sin(elapsedTime * 1.35);
+  const chestRise = breath * 4.5;
+  const wingRise = breath * 3;
+  const eyePulse = 0.65 + Math.sin(elapsedTime * 2.2) * 0.35;
+
+  ctx.save();
+  ctx.translate(baseX, baseY);
+
+  // Warm ambient dragon-heat glow on the cave floor
+  const heatGlow = ctx.createRadialGradient(-30, -35, 15, -30, -35, 180);
+  heatGlow.addColorStop(0, "rgba(255, 95, 30, 0.22)");
+  heatGlow.addColorStop(1, "rgba(255, 95, 30, 0)");
+  ctx.fillStyle = heatGlow;
+  ctx.beginPath();
+  ctx.arc(-30, -35, 180, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ground shadow beneath the dragon
+  ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+  ctx.beginPath();
+  ctx.ellipse(-10, 6, 155, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Curled tail sweeping around the back and right
+  ctx.strokeStyle = "#4d1215";
+  ctx.lineWidth = 18;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(95, -18);
+  ctx.quadraticCurveTo(155, -24 + breath * 2, 138, 2);
+  ctx.quadraticCurveTo(122, 16, 82, 12);
+  ctx.stroke();
+
+  // Tail ridge spines
+  ctx.fillStyle = "#c9853b";
+  for (let i = 0; i < 4; i++) {
+    const tx = 105 + i * 11;
+    const ty = -24 + i * 3;
+    ctx.beginPath();
+    ctx.moveTo(tx - 4, ty);
+    ctx.lineTo(tx, ty - 10);
+    ctx.lineTo(tx + 5, ty);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Main coiled body (crimson-mahogany with breathing rise)
+  const bodyGrad = ctx.createRadialGradient(10, -45 + chestRise, 15, 10, -35, 125);
+  bodyGrad.addColorStop(0, "#9e2422");
+  bodyGrad.addColorStop(0.55, "#611317");
+  bodyGrad.addColorStop(1, "#2b090d");
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(15, -34 + chestRise * 0.5, 108, 48 + chestRise * 0.4, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Warm segmented underbelly plates
+  ctx.fillStyle = "#b8743c";
+  ctx.beginPath();
+  ctx.ellipse(-5, -8 + chestRise * 0.3, 76, 16, 0.02, 0, Math.PI);
+  ctx.fill();
+
+  // Detailed overlapping scales along the body
+  ctx.strokeStyle = "rgba(255, 145, 95, 0.22)";
+  ctx.lineWidth = 1.4;
+  for (let row = 0; row < 3; row++) {
+    for (let col = -4; col <= 4; col++) {
+      const sx = 15 + col * 19 + (row % 2) * 9;
+      const sy = -52 + row * 14 + chestRise * 0.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+  }
+
+  // Folded leathery wing (draped over the back)
+  ctx.save();
+  ctx.translate(20, -62 + wingRise);
+  const wingGrad = ctx.createLinearGradient(-40, -50, 75, 35);
+  wingGrad.addColorStop(0, "#75191d");
+  wingGrad.addColorStop(0.6, "#3b0c12");
+  wingGrad.addColorStop(1, "#1f060a");
+  ctx.fillStyle = wingGrad;
+  ctx.beginPath();
+  ctx.moveTo(-35, 10);
+  ctx.quadraticCurveTo(15, -62, 85, -35);
+  ctx.quadraticCurveTo(95, 8, 65, 36);
+  ctx.quadraticCurveTo(20, 22, -35, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Wing membrane ribs
+  ctx.strokeStyle = "#9c3028";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-30, 8);
+  ctx.quadraticCurveTo(18, -36, 78, -28);
+  ctx.moveTo(-25, 10);
+  ctx.quadraticCurveTo(22, -12, 72, 6);
+  ctx.moveTo(-20, 12);
+  ctx.quadraticCurveTo(18, 8, 56, 28);
+  ctx.stroke();
+  ctx.restore();
+
+  // Neck & resting dragon head (facing left toward the player)
+  ctx.fillStyle = "#7a1a1c";
+  ctx.beginPath();
+  ctx.moveTo(-65, -42 + chestRise * 0.4);
+  ctx.quadraticCurveTo(-110, -52, -122, -26);
+  ctx.quadraticCurveTo(-115, -2, -62, -6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dragon snout & jaw resting on the stone floor
+  const headGrad = ctx.createLinearGradient(-165, -38, -95, -4);
+  headGrad.addColorStop(0, "#8f2020");
+  headGrad.addColorStop(1, "#4a0e13");
+  ctx.fillStyle = headGrad;
+  ctx.beginPath();
+  ctx.moveTo(-105, -38);
+  ctx.lineTo(-155, -24);
+  ctx.quadraticCurveTo(-165, -14, -152, -6);
+  ctx.lineTo(-102, -4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Curved horns sweeping back
+  ctx.fillStyle = "#d9b37c";
+  ctx.beginPath();
+  ctx.moveTo(-112, -35);
+  ctx.quadraticCurveTo(-92, -62, -68, -56);
+  ctx.quadraticCurveTo(-88, -46, -104, -30);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-102, -32);
+  ctx.quadraticCurveTo(-82, -52, -62, -44);
+  ctx.quadraticCurveTo(-80, -38, -96, -26);
+  ctx.closePath();
+  ctx.fill();
+
+  // Glowing slitted amber eye (half-lidded in slumber)
+  ctx.fillStyle = `rgba(255, 190, 55, ${eyePulse})`;
+  ctx.shadowColor = "rgba(255, 150, 30, 0.9)";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.ellipse(-122, -23, 6, 2.6, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Soft warm nostril ember breath
+  const breathGlow = ctx.createRadialGradient(-154, -16, 1, -154, -16, 18 + breath * 4);
+  breathGlow.addColorStop(0, "rgba(255, 130, 45, 0.35)");
+  breathGlow.addColorStop(1, "rgba(255, 130, 45, 0)");
+  ctx.fillStyle = breathGlow;
+  ctx.beginPath();
+  ctx.arc(-154, -16, 18 + breath * 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Front clawed paw resting on the stone floor
+  ctx.fillStyle = "#5c1216";
+  ctx.beginPath();
+  ctx.ellipse(-78, -2, 20, 9, 0.05, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sharp curved claws
+  ctx.fillStyle = "#e3cba2";
+  for (let i = 0; i < 3; i++) {
+    const cx = -93 + i * 7;
+    ctx.beginPath();
+    ctx.moveTo(cx, 2);
+    ctx.lineTo(cx - 8, 8);
+    ctx.lineTo(cx + 2, 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
 function drawDashTrail() {
   for (const ghost of dashTrail) {
     ctx.save();
@@ -521,6 +705,7 @@ function draw() {
   }
 
   drawStoneFloor();
+  drawSleepingDragon();
   drawDashTrail();
   drawAdventurer();
   drawAtmosphere();
