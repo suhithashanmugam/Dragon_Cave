@@ -17,11 +17,13 @@ let levelCompleted = false;
 let dragonAwareness = 0; // 0 to 100
 let dragonAlerted = false;
 
-// Level 1: Two-step cave pathway with static obstacles
+// Level 1: Two-step cave pathway with static rocks, bone piles, and cave obstacles
 const level1Obstacles = [
-  { x: 315, y: 458, rx: 26, ry: 18 },
-  { x: 455, y: 492, rx: 30, ry: 20 },
-  { x: 565, y: 446, rx: 24, ry: 16 },
+  { type: "rock", x: 300, y: 452, rx: 26, ry: 18 },
+  { type: "bones", x: 385, y: 500, rx: 28, ry: 16 },
+  { type: "stalagmite", x: 470, y: 444, rx: 22, ry: 18 },
+  { type: "rock", x: 545, y: 498, rx: 27, ry: 18 },
+  { type: "bones", x: 625, y: 452, rx: 25, ry: 15 },
 ];
 
 const level1Goal = { x: 805, y: 455, radius: 24 };
@@ -482,22 +484,58 @@ function drawObstacles() {
     ctx.ellipse(obs.x, obs.y + obs.ry * 0.4, obs.rx + 4, obs.ry * 0.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Static cave boulder
-    const grad = ctx.createRadialGradient(
-      obs.x - obs.rx * 0.3,
-      obs.y - obs.ry * 0.4,
-      3,
-      obs.x,
-      obs.y,
-      obs.rx + 6
-    );
-    grad.addColorStop(0, "#4a4663");
-    grad.addColorStop(0.6, "#2a273b");
-    grad.addColorStop(1, "#14121f");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.ellipse(obs.x, obs.y, obs.rx, obs.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (obs.type === "bones") {
+      // Bone pile
+      ctx.fillStyle = "#c9bfa8";
+      ctx.save();
+      ctx.translate(obs.x, obs.y);
+      ctx.rotate(-0.3);
+      ctx.fillRect(-16, -3, 32, 5);
+      ctx.rotate(0.65);
+      ctx.fillRect(-14, -2, 28, 5);
+      ctx.restore();
+
+      // Skull on top
+      ctx.fillStyle = "#e2d9c5";
+      ctx.beginPath();
+      ctx.arc(obs.x - 4, obs.y - 6, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1a1423";
+      ctx.beginPath();
+      ctx.arc(obs.x - 7, obs.y - 6, 2, 0, Math.PI * 2);
+      ctx.arc(obs.x - 1, obs.y - 6, 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (obs.type === "stalagmite") {
+      // Jagged cave stalagmite obstacle
+      const stalGrad = ctx.createLinearGradient(obs.x, obs.y - 36, obs.x, obs.y + 10);
+      stalGrad.addColorStop(0, "#625d80");
+      stalGrad.addColorStop(1, "#1a1728");
+      ctx.fillStyle = stalGrad;
+      ctx.beginPath();
+      ctx.moveTo(obs.x - obs.rx, obs.y + 6);
+      ctx.lineTo(obs.x - 6, obs.y - 34);
+      ctx.lineTo(obs.x + 4, obs.y - 22);
+      ctx.lineTo(obs.x + obs.rx, obs.y + 6);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Static cave boulder
+      const grad = ctx.createRadialGradient(
+        obs.x - obs.rx * 0.3,
+        obs.y - obs.ry * 0.4,
+        3,
+        obs.x,
+        obs.y,
+        obs.rx + 6
+      );
+      grad.addColorStop(0, "#4a4663");
+      grad.addColorStop(0.6, "#2a273b");
+      grad.addColorStop(1, "#14121f");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(obs.x, obs.y, obs.rx, obs.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
