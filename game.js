@@ -13,6 +13,10 @@ const settingsControls = document.getElementById("settingsControls");
 const volumeSlider = document.getElementById("volumeSlider");
 const volumeValue = document.getElementById("volumeValue");
 const muteBtn = document.getElementById("muteBtn");
+const pauseOverlay = document.getElementById("pauseOverlay");
+const resumeBtn = document.getElementById("resumeBtn");
+const restartBtn = document.getElementById("restartBtn");
+const mainMenuBtn = document.getElementById("mainMenuBtn");
 
 // Web Audio API Synthesizer for Ambient Music & Sound Effects
 let audioCtx = null;
@@ -105,6 +109,7 @@ function playVictory() {
 let lastTime = 0;
 let elapsedTime = 0;
 let gameStarted = false;
+let isPaused = false;
 let levelCompleted = false;
 let currentLevel = 1;
 let dragonAwareness = 0; // 0 to 100
@@ -240,6 +245,9 @@ const keys = {};
 
 window.addEventListener("keydown", (e) => {
   keys[e.code] = true;
+  if ((e.code === "Escape" || e.code === "KeyP") && gameStarted && !levelCompleted && !dragonAlerted) {
+    togglePause();
+  }
 });
 
 window.addEventListener("keyup", (e) => {
@@ -288,6 +296,29 @@ function openModal(title, body, showSettings = false) {
   modalOverlay.classList.remove("hidden");
 }
 
+function togglePause() {
+  isPaused = !isPaused;
+  pauseOverlay.classList.toggle("hidden", !isPaused);
+}
+
+resumeBtn.addEventListener("click", () => {
+  isPaused = false;
+  pauseOverlay.classList.add("hidden");
+});
+
+restartBtn.addEventListener("click", () => {
+  isPaused = false;
+  pauseOverlay.classList.add("hidden");
+  loadLevel(currentLevel);
+});
+
+mainMenuBtn.addEventListener("click", () => {
+  isPaused = false;
+  gameStarted = false;
+  pauseOverlay.classList.add("hidden");
+  menuOverlay.classList.remove("hidden");
+});
+
 function closeModal() {
   modalOverlay.classList.add("hidden");
   if (gameStarted && levelCompleted && currentLevel === 1) {
@@ -335,6 +366,7 @@ modalOverlay.addEventListener("click", (e) => {
 });
 
 function update(deltaTime) {
+  if (isPaused) return;
   elapsedTime += deltaTime;
   if (screenFade > 0) {
     screenFade = Math.max(0, screenFade - deltaTime * 1.8);
