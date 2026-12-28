@@ -20,6 +20,7 @@ const player = {
   vy: 0,
   speed: 240,
   facing: 1,
+  scaleX: 1,
   walkCycle: 0,
 };
 
@@ -114,9 +115,14 @@ function update(deltaTime) {
     player.facing = moveX > 0 ? 1 : -1;
   }
 
+  // Smoothly turn between left and right
+  player.scaleX += (player.facing - player.scaleX) * Math.min(1, deltaTime * 16);
+
   const speedMag = Math.hypot(player.vx, player.vy);
   if (speedMag > 10) {
-    player.walkCycle += deltaTime * 10;
+    player.walkCycle += deltaTime * (7 + (speedMag / player.speed) * 5);
+  } else {
+    player.walkCycle = 0;
   }
 
   // Keep player inside the cave boundaries (rocky walls & stone floor)
@@ -284,9 +290,17 @@ function drawStoneFloor() {
 function drawAdventurer() {
   const x = player.x;
   const floorY = player.y;
-  const isMoving = Math.hypot(player.vx, player.vy) > 15;
-  const bob = isMoving ? Math.abs(Math.sin(player.walkCycle)) * -3.5 : Math.sin(elapsedTime * 2.6) * 2.5;
-  const legSwing = isMoving ? Math.sin(player.walkCycle) * 4 : 0;
+  const speedRatio = Math.min(1, Math.hypot(player.vx, player.vy) / player.speed);
+  const isMoving = speedRatio > 0.08;
+
+  // Natural stride bob, leg swing, arm swing, and forward lean
+  const bob = isMoving
+    ? Math.abs(Math.sin(player.walkCycle)) * -4.5 * speedRatio
+    : Math.sin(elapsedTime * 2.6) * 2.5;
+  const legSwing = isMoving ? Math.sin(player.walkCycle) * 6 * speedRatio : 0;
+  const armSwing = isMoving ? Math.sin(player.walkCycle) * 0.22 * speedRatio : 0;
+  const lean = (player.vx / player.speed) * 0.08;
+  const depthScale = 0.92 + ((floorY - 420) / 104) * 0.14;
 
   // Warm golden aura so the character stands out clearly against the dark cave
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
@@ -301,12 +315,13 @@ function drawAdventurer() {
   // Ground shadow
   ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
   ctx.beginPath();
-  ctx.ellipse(x, floorY + 2, 22, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, floorY + 2, 22 * depthScale, 6 * depthScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.save();
   ctx.translate(x, floorY + bob);
-  ctx.scale(player.facing, 1);
+  ctx.scale(player.scaleX * depthScale, depthScale);
+  ctx.rotate(lean * player.facing);
 
   // Flowing crimson-amber cape
   const capeWave = Math.sin(elapsedTime * 3.2) * 4 - (isMoving ? 5 : 0);
@@ -373,10 +388,10 @@ function drawAdventurer() {
   ctx.fillStyle = "#7ef0ff";
   ctx.fillRect(1, -73, 4, 3);
 
-  // Gleaming golden sword held forward
+  // Gleaming golden sword held forward with natural arm swing
   ctx.save();
   ctx.translate(15, -42);
-  ctx.rotate(-0.35);
+  ctx.rotate(-0.35 + armSwing);
   ctx.fillStyle = "#fff2b2";
   ctx.fillRect(-2, -32, 4, 28);
   ctx.fillStyle = "#d48f2a";
