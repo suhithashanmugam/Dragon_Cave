@@ -214,6 +214,10 @@ function loadLevel(levelNum) {
   player.y = lvl.playerStart.y;
   player.vx = 0;
   player.vy = 0;
+  player.isDashing = false;
+  player.dashTime = 0;
+  player.dashCooldownTimer = 0;
+  dashTrail.length = 0;
   player.health = player.maxHealth;
   player.invulnTimer = 0;
   screenFade = 1;
@@ -230,7 +234,7 @@ const player = {
   y: 290,
   vx: 0,
   vy: 0,
-  speed: 240,
+  speed: 310,
   facing: 1,
   scaleX: 1,
   walkCycle: 0,
