@@ -9,6 +9,98 @@ const modalOverlay = document.getElementById("modalOverlay");
 const modalTitle = document.getElementById("modalTitle");
 const modalBody = document.getElementById("modalBody");
 const closeModalBtn = document.getElementById("closeModalBtn");
+const settingsControls = document.getElementById("settingsControls");
+const volumeSlider = document.getElementById("volumeSlider");
+const volumeValue = document.getElementById("volumeValue");
+const muteBtn = document.getElementById("muteBtn");
+
+// Web Audio API Synthesizer for Ambient Music & Sound Effects
+let audioCtx = null;
+let masterGain = null;
+let musicStarted = false;
+let isMuted = false;
+let masterVolume = 0.5;
+let stepTimer = 0;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = isMuted ? 0 : masterVolume;
+    masterGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  if (!musicStarted) {
+    startAmbientMusic();
+    musicStarted = true;
+  }
+}
+
+function updateAudioGain() {
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(isMuted ? 0 : masterVolume, audioCtx.currentTime, 0.05);
+  }
+}
+
+function startAmbientMusic() {
+  const freqs = [73.42, 110.0, 146.83, 174.61]; // Mysterious D minor cave drone
+  for (const f of freqs) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = f;
+    gain.gain.value = 0.045;
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start();
+  }
+}
+
+function playTone(freq, duration, type = "sine", vol = 0.18, slideTo = null) {
+  if (!audioCtx || isMuted) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slideTo) {
+    osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+  }
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function playStep() {
+  playTone(110, 0.06, "triangle", player.isSneaking ? 0.03 : 0.08, 70);
+}
+
+function playDash() {
+  playTone(320, 0.16, "sine", 0.16, 120);
+}
+
+function playRelic() {
+  playTone(587.33, 0.14, "sine", 0.16);
+  setTimeout(() => playTone(880, 0.22, "sine", 0.18), 70);
+}
+
+function playHurt() {
+  playTone(150, 0.2, "sawtooth", 0.2, 55);
+}
+
+function playDragonAlert() {
+  playTone(95, 0.55, "sawtooth", 0.25, 42);
+}
+
+function playVictory() {
+  playTone(523.25, 0.18, "triangle", 0.2);
+  setTimeout(() => playTone(659.25, 0.18, "triangle", 0.2), 110);
+  setTimeout(() => playTone(783.99, 0.35, "triangle", 0.22), 220);
+}
 
 let lastTime = 0;
 let elapsedTime = 0;
@@ -178,6 +270,7 @@ function damagePlayer(amount) {
   if (player.invulnTimer > 0 || levelCompleted || dragonAlerted) return;
   player.health = Math.max(0, player.health - amount);
   player.invulnTimer = 1.0;
+  playHurt();
 
   if (player.health <= 0) {
     dragonAlerted = true;
@@ -188,9 +281,10 @@ function damagePlayer(amount) {
   }
 }
 
-function openModal(title, body) {
+function openModal(title, body, showSettings = false) {
   modalTitle.textContent = title;
   modalBody.textContent = body;
+  settingsControls.classList.toggle("hidden", !showSettings);
   modalOverlay.classList.remove("hidden");
 }
 
@@ -204,6 +298,7 @@ function closeModal() {
 }
 
 playBtn.addEventListener("click", () => {
+  initAudio();
   gameStarted = true;
   score = 0;
   loadLevel(1);
@@ -218,7 +313,20 @@ instructionsBtn.addEventListener("click", () => {
 });
 
 settingsBtn.addEventListener("click", () => {
-  openModal("Settings", "Audio and display options will be available here soon.");
+  initAudio();
+  openModal("Settings", "Adjust master volume or mute audio below.", true);
+});
+
+volumeSlider.addEventListener("input", (e) => {
+  masterVolume = Number(e.target.value) / 100;
+  volumeValue.textContent = `${e.target.value}%`;
+  updateAudioGain();
+});
+
+muteBtn.addEventListener("click", () => {
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? "Unmute Audio" : "Mute Audio";
+  updateAudioGain();
 });
 
 closeModalBtn.addEventListener("click", closeModal);
@@ -270,6 +378,7 @@ function update(deltaTime) {
     player.dashCooldownTimer = player.dashCooldown;
     player.dashDirX = moveX !== 0 || moveY !== 0 ? moveX : player.facing;
     player.dashDirY = moveY;
+    playDash();
   }
 
   if (player.isDashing) {
@@ -310,6 +419,11 @@ function update(deltaTime) {
   const speedMag = Math.hypot(player.vx, player.vy);
   if (speedMag > 10) {
     player.walkCycle += deltaTime * (7 + (speedMag / player.speed) * 5);
+    stepTimer -= deltaTime;
+    if (gameStarted && stepTimer <= 0 && !player.isDashing) {
+      playStep();
+      stepTimer = player.isSneaking ? 0.45 : 0.28;
+    }
   } else {
     player.walkCycle = 0;
   }
@@ -378,6 +492,7 @@ function update(deltaTime) {
 
     if (dragonAwareness >= 100) {
       dragonAlerted = true;
+      playDragonAlert();
       openModal(
         "The Dragon Awoke!",
         "You made too much noise or got too close! Click Back to retry this level."
@@ -394,6 +509,7 @@ function update(deltaTime) {
           relic.collected = true;
           relicCount += 1;
           score += 100;
+          playRelic();
           relicEffects.push({ x: relic.x, y: relic.y - 14, radius: 8, alpha: 1 });
         }
       }
@@ -416,6 +532,7 @@ function update(deltaTime) {
       if (!seal.activated && Math.hypot(player.x - seal.x, player.y - seal.y) < 30) {
         seal.activated = true;
         score += 250;
+        playRelic();
         relicEffects.push({ x: seal.x, y: seal.y - 10, radius: 10, alpha: 1 });
       }
     }
@@ -449,6 +566,7 @@ function update(deltaTime) {
     );
     if (distToGoal < activeLevel.goal.radius + 16) {
       levelCompleted = true;
+      playVictory();
       if (currentLevel === 1) {
         score += 500;
         openModal(

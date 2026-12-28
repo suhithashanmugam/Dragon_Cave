@@ -27,6 +27,11 @@
       <div class="modal-box">
         <h2 id="modalTitle" class="modal-title"></h2>
         <p id="modalBody" class="modal-body"></p>
+        <div id="settingsControls" class="settings-controls hidden">
+          <label for="volumeSlider">Master Volume: <span id="volumeValue">50%</span></label>
+          <input id="volumeSlider" type="range" min="0" max="100" value="50" />
+          <button id="muteBtn" class="menu-btn" type="button">Mute Audio</button>
+        </div>
         <button id="closeModalBtn" class="menu-btn" type="button">Back</button>
       </div>
     </div>
