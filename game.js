@@ -14,26 +14,83 @@ let lastTime = 0;
 let elapsedTime = 0;
 let gameStarted = false;
 let levelCompleted = false;
+let currentLevel = 1;
 let dragonAwareness = 0; // 0 to 100
 let dragonAlerted = false;
 
-// Level 1: Two-step cave pathway with static rocks, bone piles, and cave obstacles
-const level1Obstacles = [
-  { type: "rock", x: 300, y: 452, rx: 26, ry: 18 },
-  { type: "bones", x: 385, y: 500, rx: 28, ry: 16 },
-  { type: "stalagmite", x: 470, y: 444, rx: 22, ry: 18 },
-  { type: "rock", x: 545, y: 498, rx: 27, ry: 18 },
-  { type: "bones", x: 625, y: 452, rx: 25, ry: 15 },
-];
+const levels = {
+  1: {
+    name: "LEVEL 1",
+    playerStart: { x: 160, y: 290 },
+    dragonPos: { x: 680, y: 260 },
+    goal: { x: 810, y: 290, radius: 26 },
+    awarenessMultiplier: 1.0,
+    floorInner: "#26233a",
+    floorMid: "#191728",
+    floorOuter: "#0f0d19",
+    obstacles: [
+      { type: "rock", x: 260, y: 210, rx: 28, ry: 20 },
+      { type: "bones", x: 380, y: 390, rx: 30, ry: 18 },
+      { type: "stalagmite", x: 470, y: 180, rx: 24, ry: 20 },
+      { type: "rock", x: 540, y: 360, rx: 28, ry: 20 },
+      { type: "bones", x: 330, y: 295, rx: 26, ry: 16 },
+    ],
+    relics: [
+      { x: 210, y: 160, collected: false },
+      { x: 410, y: 260, collected: false },
+      { x: 250, y: 420, collected: false },
+      { x: 640, y: 430, collected: false },
+    ],
+  },
+  2: {
+    name: "LEVEL 2 (FINAL)",
+    playerStart: { x: 145, y: 290 },
+    dragonPos: { x: 690, y: 270 },
+    goal: { x: 820, y: 155, radius: 26 },
+    awarenessMultiplier: 1.35,
+    floorInner: "#241938",
+    floorMid: "#150e24",
+    floorOuter: "#090612",
+    obstacles: [
+      { type: "stalagmite", x: 240, y: 220, rx: 24, ry: 20 },
+      { type: "bones", x: 260, y: 365, rx: 28, ry: 18 },
+      { type: "rock", x: 375, y: 170, rx: 28, ry: 20 },
+      { type: "stalagmite", x: 405, y: 315, rx: 24, ry: 20 },
+      { type: "rock", x: 515, y: 225, rx: 28, ry: 20 },
+      { type: "bones", x: 545, y: 405, rx: 30, ry: 18 },
+      { type: "stalagmite", x: 670, y: 390, rx: 24, ry: 20 },
+    ],
+    relics: [
+      { x: 190, y: 150, collected: false },
+      { x: 320, y: 435, collected: false },
+      { x: 445, y: 235, collected: false },
+      { x: 585, y: 145, collected: false },
+      { x: 610, y: 355, collected: false },
+      { x: 765, y: 425, collected: false },
+    ],
+  },
+};
 
-const level1Goal = { x: 805, y: 455, radius: 24 };
+function getActiveLevel() {
+  return levels[currentLevel];
+}
 
-const level1Relics = [
-  { x: 245, y: 485, collected: false },
-  { x: 385, y: 438, collected: false },
-  { x: 525, y: 446, collected: false },
-  { x: 695, y: 492, collected: false },
-];
+function loadLevel(levelNum) {
+  currentLevel = levelNum;
+  const lvl = getActiveLevel();
+  levelCompleted = false;
+  dragonAwareness = 0;
+  dragonAlerted = false;
+  relicCount = 0;
+  relicEffects.length = 0;
+  for (const relic of lvl.relics) {
+    relic.collected = false;
+  }
+  player.x = lvl.playerStart.x;
+  player.y = lvl.playerStart.y;
+  player.vx = 0;
+  player.vy = 0;
+}
 
 let relicCount = 0;
 const relicEffects = [];
@@ -84,12 +141,11 @@ const magicalLights = Array.from({ length: 42 }, () => ({
 
 // Glowing blue crystal clusters placed along walls and background edges (leaving pathway clear)
 const crystals = [
-  { x: 78, y: 408, scale: 1.0, tilt: -0.15 },
-  { x: 145, y: 416, scale: 0.72, tilt: 0.12 },
-  { x: 830, y: 414, scale: 0.85, tilt: -0.1 },
-  { x: 895, y: 405, scale: 1.1, tilt: 0.18 },
-  { x: 260, y: 74, scale: 0.65, tilt: 2.9 },
-  { x: 690, y: 68, scale: 0.75, tilt: 3.25 },
+  { x: 105, y: 120, scale: 0.9, tilt: 0.35 },
+  { x: 105, y: 450, scale: 0.85, tilt: 0.25 },
+  { x: 855, y: 125, scale: 0.9, tilt: -0.35 },
+  { x: 855, y: 450, scale: 0.95, tilt: -0.25 },
+  { x: 480, y: 88, scale: 0.75, tilt: 3.14 },
 ];
 
 function openModal(title, body) {
@@ -100,20 +156,16 @@ function openModal(title, body) {
 
 function closeModal() {
   modalOverlay.classList.add("hidden");
+  if (gameStarted && levelCompleted && currentLevel === 1) {
+    loadLevel(2);
+  } else if (gameStarted && dragonAlerted) {
+    loadLevel(currentLevel);
+  }
 }
 
 playBtn.addEventListener("click", () => {
   gameStarted = true;
-  levelCompleted = false;
-  dragonAwareness = 0;
-  dragonAlerted = false;
-  relicCount = 0;
-  relicEffects.length = 0;
-  for (const relic of level1Relics) {
-    relic.collected = false;
-  }
-  player.x = 175;
-  player.y = 465;
+  loadLevel(1);
   menuOverlay.classList.add("hidden");
 });
 
@@ -218,17 +270,19 @@ function update(deltaTime) {
     player.walkCycle = 0;
   }
 
-  // Keep player inside the cave boundaries (rocky walls & stone floor)
-  const minX = 130;
-  const maxX = canvas.width - 130;
-  const minY = 420;
-  const maxY = canvas.height - 16;
+  // Keep player inside the 360-degree underground cave room boundaries
+  const minX = 110;
+  const maxX = canvas.width - 110;
+  const minY = 125;
+  const maxY = canvas.height - 55;
 
   player.x = Math.max(minX, Math.min(maxX, player.x));
   player.y = Math.max(minY, Math.min(maxY, player.y));
 
+  const activeLevel = getActiveLevel();
+
   // Push player smoothly out of static cave obstacles
-  for (const obs of level1Obstacles) {
+  for (const obs of activeLevel.obstacles) {
     const dx = player.x - obs.x;
     const dy = player.y - obs.y;
     const dist = Math.hypot(dx / (obs.rx + 14), dy / (obs.ry + 10));
@@ -240,21 +294,21 @@ function update(deltaTime) {
 
   // Dragon Awareness System (reacts to noise and proximity)
   if (gameStarted && !levelCompleted && !dragonAlerted) {
-    const dragonX = 630;
-    const dragonY = 426;
+    const dragonX = activeLevel.dragonPos.x - 60;
+    const dragonY = activeLevel.dragonPos.y;
     const distToDragon = Math.hypot(player.x - dragonX, player.y - dragonY);
     const isMoving = speedMag > 15;
 
     let awarenessRate = -12; // Slowly calms down when quiet/far
 
     if (player.isDashing && distToDragon < 380) {
-      awarenessRate = 75; // Dashing makes loud noise
+      awarenessRate = 75 * activeLevel.awarenessMultiplier;
     } else if (distToDragon < 150) {
-      awarenessRate = player.isSneaking ? 12 : 45; // Very close
+      awarenessRate = (player.isSneaking ? 12 : 45) * activeLevel.awarenessMultiplier;
     } else if (distToDragon < 260 && isMoving && !player.isSneaking) {
-      awarenessRate = 28; // Walking normally near the dragon
+      awarenessRate = 28 * activeLevel.awarenessMultiplier;
     } else if (player.isSneaking && distToDragon >= 150) {
-      awarenessRate = -18; // Quietly sneaking
+      awarenessRate = -18;
     }
 
     dragonAwareness = Math.max(0, Math.min(100, dragonAwareness + awarenessRate * deltaTime));
@@ -263,14 +317,14 @@ function update(deltaTime) {
       dragonAlerted = true;
       openModal(
         "The Dragon Awoke!",
-        "You made too much noise or got too close! Hold C or Ctrl to sneak quietly past the dragon."
+        "You made too much noise or got too close! Click Back to retry this level."
       );
     }
   }
 
   // Check relic collection
   if (gameStarted && !dragonAlerted) {
-    for (const relic of level1Relics) {
+    for (const relic of activeLevel.relics) {
       if (!relic.collected) {
         const dist = Math.hypot(player.x - relic.x, player.y - (relic.y - 10));
         if (dist < 30) {
@@ -292,15 +346,30 @@ function update(deltaTime) {
     }
   }
 
-  // Check Level 1 goal (unlocked magical runic gate)
-  if (gameStarted && !levelCompleted && !dragonAlerted && relicCount >= level1Relics.length) {
-    const distToGoal = Math.hypot(player.x - level1Goal.x, player.y - level1Goal.y);
-    if (distToGoal < level1Goal.radius + 16) {
+  // Check Level goal (unlocked magical runic gate)
+  if (
+    gameStarted &&
+    !levelCompleted &&
+    !dragonAlerted &&
+    relicCount >= activeLevel.relics.length
+  ) {
+    const distToGoal = Math.hypot(
+      player.x - activeLevel.goal.x,
+      player.y - activeLevel.goal.y
+    );
+    if (distToGoal < activeLevel.goal.radius + 16) {
       levelCompleted = true;
-      openModal(
-        "Level 1 Complete!",
-        "You collected all the magical relics, unlocked the Runic Gate, and escaped the Dragon's Chamber!"
-      );
+      if (currentLevel === 1) {
+        openModal(
+          "Level 1 Complete!",
+          "You unlocked the Runic Gate! Click Back to enter the Final Level."
+        );
+      } else {
+        openModal(
+          "Victory! You Conquered Dragon Cave!",
+          "You mastered the final level, outsmarted the sleeping dragon, and escaped with all the magical relics!"
+        );
+      }
     }
   }
 
@@ -317,8 +386,8 @@ function update(deltaTime) {
   const breathCycle = elapsedTime % 4.5;
   if (breathCycle < 1.3 && Math.random() < 0.75) {
     dragonFlames.push({
-      x: 556,
-      y: 410 + (Math.random() - 0.5) * 6,
+      x: 526,
+      y: 244 + (Math.random() - 0.5) * 6,
       vx: -(Math.random() * 110 + 70),
       vy: (Math.random() - 0.65) * 35,
       radius: Math.random() * 9 + 5,
@@ -343,25 +412,9 @@ function update(deltaTime) {
 }
 
 function drawBackground() {
-  // Deep mysterious cavern gradient
-  const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  bgGradient.addColorStop(0, "#07060e");
-  bgGradient.addColorStop(0.5, "#101226");
-  bgGradient.addColorStop(1, "#181529");
-  ctx.fillStyle = bgGradient;
+  // Outer dark rock surrounding the underground room
+  ctx.fillStyle = "#08060e";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Distant cavern arches / depth silhouettes
-  ctx.fillStyle = "#0b0c18";
-  ctx.beginPath();
-  ctx.moveTo(0, 420);
-  ctx.quadraticCurveTo(180, 140, 380, 420);
-  ctx.quadraticCurveTo(540, 170, 740, 420);
-  ctx.quadraticCurveTo(860, 210, 960, 420);
-  ctx.lineTo(960, 0);
-  ctx.lineTo(0, 0);
-  ctx.closePath();
-  ctx.fill();
 }
 
 function drawRockyWalls() {
@@ -476,47 +529,43 @@ function drawCrystalCluster(x, y, scale, tilt) {
 }
 
 function drawStoneFloor() {
-  const floorY = 420;
-
-  // Clear, walkable stone pathway
-  const floorGrad = ctx.createLinearGradient(0, floorY, 0, canvas.height);
-  floorGrad.addColorStop(0, "#242236");
-  floorGrad.addColorStop(0.35, "#191727");
-  floorGrad.addColorStop(1, "#0d0b14");
+  const lvl = getActiveLevel();
+  // Full 360-degree underground chamber stone floor
+  const floorGrad = ctx.createRadialGradient(
+    canvas.width / 2,
+    canvas.height / 2,
+    40,
+    canvas.width / 2,
+    canvas.height / 2,
+    480
+  );
+  floorGrad.addColorStop(0, lvl.floorInner);
+  floorGrad.addColorStop(0.65, lvl.floorMid);
+  floorGrad.addColorStop(1, lvl.floorOuter);
   ctx.fillStyle = floorGrad;
-  ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
+  ctx.beginPath();
+  ctx.roundRect(75, 75, canvas.width - 150, canvas.height - 120, 48);
+  ctx.fill();
 
-  // Subtle top highlight along the clear pathway edge
-  ctx.fillStyle = "rgba(130, 185, 255, 0.14)";
-  ctx.fillRect(0, floorY, canvas.width, 3);
-
-  // Two-step cave pathway: Step 1 (left) -> Stone Steps -> Step 2 (right)
-  ctx.fillStyle = "rgba(255, 215, 140, 0.06)";
-  ctx.fillRect(110, floorY + 8, 300, canvas.height - floorY - 30);
-
-  // Connecting stone steps
-  ctx.fillStyle = "#2d2a42";
-  for (let s = 0; s < 3; s++) {
-    ctx.fillRect(410 + s * 16, floorY + 6 - s * 2, 14, canvas.height - floorY - 28);
-  }
-
-  // Step 2 elevated stone pathway
-  ctx.fillStyle = "rgba(120, 195, 255, 0.07)";
-  ctx.fillRect(460, floorY + 2, 390, canvas.height - floorY - 24);
-
-  // Stone slab seams
-  ctx.strokeStyle = "rgba(8, 7, 14, 0.65)";
-  ctx.lineWidth = 2;
-  for (let x = 40; x < canvas.width; x += 95) {
+  // Subtle stone tile grid across the chamber floor
+  ctx.strokeStyle = "rgba(8, 7, 14, 0.45)";
+  ctx.lineWidth = 1.5;
+  for (let x = 130; x < canvas.width - 110; x += 85) {
     ctx.beginPath();
-    ctx.moveTo(x, floorY + 2);
-    ctx.lineTo(x - 18, canvas.height);
+    ctx.moveTo(x, 85);
+    ctx.lineTo(x, canvas.height - 55);
+    ctx.stroke();
+  }
+  for (let y = 130; y < canvas.height - 60; y += 70) {
+    ctx.beginPath();
+    ctx.moveTo(85, y);
+    ctx.lineTo(canvas.width - 85, y);
     ctx.stroke();
   }
 }
 
 function drawObstacles() {
-  for (const obs of level1Obstacles) {
+  for (const obs of getActiveLevel().obstacles) {
     // Shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
     ctx.beginPath();
@@ -579,7 +628,7 @@ function drawObstacles() {
 }
 
 function drawRelics() {
-  for (const relic of level1Relics) {
+  for (const relic of getActiveLevel().relics) {
     if (relic.collected) continue;
 
     const floatY = relic.y - 14 + Math.sin(elapsedTime * 3.5 + relic.x) * 4;
@@ -632,8 +681,9 @@ function drawRelicEffects() {
 }
 
 function drawLevelGoal() {
-  const { x, y } = level1Goal;
-  const isUnlocked = relicCount >= level1Relics.length;
+  const lvl = getActiveLevel();
+  const { x, y } = lvl.goal;
+  const isUnlocked = relicCount >= lvl.relics.length;
   const pulse = 0.75 + Math.sin(elapsedTime * 3) * 0.25;
 
   // Portal / gate aura
@@ -681,12 +731,11 @@ function drawLevelGoal() {
   ctx.fillStyle = isUnlocked ? "#b8f4ff" : "#c79aa8";
   ctx.font = "bold 11px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText(isUnlocked ? "RUNIC GATE OPEN" : `LOCKED (${relicCount}/${level1Relics.length})`, x, y - 54);
+  ctx.fillText(isUnlocked ? "RUNIC GATE OPEN" : `LOCKED (${relicCount}/${lvl.relics.length})`, x, y - 54);
 }
 
 function drawSleepingDragon() {
-  const baseX = 710;
-  const baseY = 426;
+  const { x: baseX, y: baseY } = getActiveLevel().dragonPos;
   const breath = Math.sin(elapsedTime * 1.35);
   const chestRise = breath * 4.5;
   const wingRise = breath * 3;
@@ -929,7 +978,7 @@ function drawAdventurer() {
   const idleBreath = isMoving ? 1 : 1 + Math.sin(elapsedTime * 2.4) * 0.025;
   const isBlinking = !isMoving && elapsedTime % 4.2 > 4.05;
   const lean = (player.vx / player.speed) * 0.08;
-  const depthScale = 0.92 + ((floorY - 420) / 104) * 0.14;
+  const depthScale = 0.92 + ((floorY - 125) / 360) * 0.14;
 
   // Warm golden aura (dims to a cool stealthy blue-silver tint when sneaking)
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
@@ -945,10 +994,10 @@ function drawAdventurer() {
     ctx.stroke();
 
     ctx.fillStyle = "#f6d58e";
-    ctx.font = "bold 14px Georgia, serif";
+    ctx.font = "bold 12px Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("LEVEL 1", canvas.width - 68, 34);
+    ctx.fillText(getActiveLevel().name, canvas.width - 78, 34);
 
     // Dragon Awareness meter (top-center)
     const barW = 200;
@@ -989,7 +1038,7 @@ function drawAdventurer() {
 
     ctx.fillStyle = "#b8f4ff";
     ctx.font = "bold 13px Georgia, serif";
-    ctx.fillText(`RELICS: ${relicCount} / ${level1Relics.length}`, canvas.width - 78, 73);
+    ctx.fillText(`RELICS: ${relicCount} / ${getActiveLevel().relics.length}`, canvas.width - 78, 73);
     ctx.restore();
   }
 
@@ -1157,10 +1206,10 @@ function draw() {
     ctx.stroke();
 
     ctx.fillStyle = "#f6d58e";
-    ctx.font = "bold 14px Georgia, serif";
+    ctx.font = "bold 12px Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("LEVEL 1", canvas.width - 68, 34);
+    ctx.fillText(getActiveLevel().name, canvas.width - 78, 34);
 
     // Dragon Awareness meter (top-center)
     const barW = 200;
@@ -1201,7 +1250,7 @@ function draw() {
 
     ctx.fillStyle = "#b8f4ff";
     ctx.font = "bold 13px Georgia, serif";
-    ctx.fillText(`RELICS: ${relicCount} / ${level1Relics.length}`, canvas.width - 78, 73);
+    ctx.fillText(`RELICS: ${relicCount} / ${getActiveLevel().relics.length}`, canvas.width - 78, 73);
     ctx.restore();
   }
 
