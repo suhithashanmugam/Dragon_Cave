@@ -14,6 +14,8 @@ let lastTime = 0;
 let elapsedTime = 0;
 let gameStarted = false;
 let levelCompleted = false;
+let dragonAwareness = 0; // 0 to 100
+let dragonAlerted = false;
 
 // Level 1: Two-step cave pathway with static obstacles
 const level1Obstacles = [
@@ -91,6 +93,8 @@ function closeModal() {
 playBtn.addEventListener("click", () => {
   gameStarted = true;
   levelCompleted = false;
+  dragonAwareness = 0;
+  dragonAlerted = false;
   player.x = 175;
   player.y = 465;
   menuOverlay.classList.add("hidden");
@@ -217,8 +221,38 @@ function update(deltaTime) {
     }
   }
 
+  // Dragon Awareness System (reacts to noise and proximity)
+  if (gameStarted && !levelCompleted && !dragonAlerted) {
+    const dragonX = 630;
+    const dragonY = 426;
+    const distToDragon = Math.hypot(player.x - dragonX, player.y - dragonY);
+    const isMoving = speedMag > 15;
+
+    let awarenessRate = -12; // Slowly calms down when quiet/far
+
+    if (player.isDashing && distToDragon < 380) {
+      awarenessRate = 75; // Dashing makes loud noise
+    } else if (distToDragon < 150) {
+      awarenessRate = player.isSneaking ? 12 : 45; // Very close
+    } else if (distToDragon < 260 && isMoving && !player.isSneaking) {
+      awarenessRate = 28; // Walking normally near the dragon
+    } else if (player.isSneaking && distToDragon >= 150) {
+      awarenessRate = -18; // Quietly sneaking
+    }
+
+    dragonAwareness = Math.max(0, Math.min(100, dragonAwareness + awarenessRate * deltaTime));
+
+    if (dragonAwareness >= 100) {
+      dragonAlerted = true;
+      openModal(
+        "The Dragon Awoke!",
+        "You made too much noise or got too close! Hold C or Ctrl to sneak quietly past the dragon."
+      );
+    }
+  }
+
   // Check Level 1 goal (reaching the treasure chest)
-  if (gameStarted && !levelCompleted) {
+  if (gameStarted && !levelCompleted && !dragonAlerted) {
     const distToGoal = Math.hypot(player.x - level1Goal.x, player.y - level1Goal.y);
     if (distToGoal < level1Goal.radius + 16) {
       levelCompleted = true;
@@ -635,12 +669,17 @@ function drawSleepingDragon() {
   ctx.closePath();
   ctx.fill();
 
-  // Glowing slitted amber eye (half-lidded in slumber)
-  ctx.fillStyle = `rgba(255, 190, 55, ${eyePulse})`;
-  ctx.shadowColor = "rgba(255, 150, 30, 0.9)";
-  ctx.shadowBlur = 10;
+  // Glowing slitted amber eye (widens and glows red-gold as awareness rises)
+  const alertRatio = dragonAwareness / 100;
+  const eyeColor =
+    alertRatio > 0.6
+      ? `rgba(255, 70, 35, ${0.8 + alertRatio * 0.2})`
+      : `rgba(255, 190, 55, ${eyePulse})`;
+  ctx.fillStyle = eyeColor;
+  ctx.shadowColor = alertRatio > 0.6 ? "rgba(255, 50, 20, 0.95)" : "rgba(255, 150, 30, 0.9)";
+  ctx.shadowBlur = 10 + alertRatio * 10;
   ctx.beginPath();
-  ctx.ellipse(-122, -23, 6, 2.6, -0.15, 0, Math.PI * 2);
+  ctx.ellipse(-122, -23, 6 + alertRatio * 2, 2.6 + alertRatio * 3.5, -0.15, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
 
@@ -733,6 +772,7 @@ function drawAdventurer() {
   // Warm golden aura (dims to a cool stealthy blue-silver tint when sneaking)
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
   if (gameStarted) {
+    // Level 1 badge (top-right)
     ctx.save();
     ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
     ctx.strokeStyle = "#c99746";
@@ -747,6 +787,34 @@ function drawAdventurer() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("LEVEL 1", canvas.width - 68, 34);
+
+    // Dragon Awareness meter (top-center)
+    const barW = 200;
+    const barH = 12;
+    const barX = canvas.width / 2 - barW / 2;
+    const barY = 26;
+
+    ctx.fillStyle = "rgba(12, 14, 24, 0.8)";
+    ctx.strokeStyle = "#6b4d36";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(barX - 4, barY - 4, barW + 8, barH + 8, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    const fillW = (dragonAwareness / 100) * barW;
+    const barColor =
+      dragonAwareness > 65 ? "#ff4a2b" : dragonAwareness > 35 ? "#ffaa33" : "#4ec2ff";
+    ctx.fillStyle = barColor;
+    if (fillW > 0) {
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, fillW, barH, 4);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#e6d8c3";
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.fillText("DRAGON AWARENESS", canvas.width / 2, barY - 12);
     ctx.restore();
   }
 
@@ -901,6 +969,7 @@ function draw() {
   drawAtmosphere();
 
   if (gameStarted) {
+    // Level 1 badge (top-right)
     ctx.save();
     ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
     ctx.strokeStyle = "#c99746";
@@ -915,6 +984,34 @@ function draw() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("LEVEL 1", canvas.width - 68, 34);
+
+    // Dragon Awareness meter (top-center)
+    const barW = 200;
+    const barH = 12;
+    const barX = canvas.width / 2 - barW / 2;
+    const barY = 26;
+
+    ctx.fillStyle = "rgba(12, 14, 24, 0.8)";
+    ctx.strokeStyle = "#6b4d36";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(barX - 4, barY - 4, barW + 8, barH + 8, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    const fillW = (dragonAwareness / 100) * barW;
+    const barColor =
+      dragonAwareness > 65 ? "#ff4a2b" : dragonAwareness > 35 ? "#ffaa33" : "#4ec2ff";
+    ctx.fillStyle = barColor;
+    if (fillW > 0) {
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, fillW, barH, 4);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#e6d8c3";
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.fillText("DRAGON AWARENESS", canvas.width / 2, barY - 12);
     ctx.restore();
   }
 
