@@ -12,6 +12,17 @@ const closeModalBtn = document.getElementById("closeModalBtn");
 
 let lastTime = 0;
 let elapsedTime = 0;
+let gameStarted = false;
+let levelCompleted = false;
+
+// Level 1: Two-step cave pathway with static obstacles
+const level1Obstacles = [
+  { x: 315, y: 458, rx: 26, ry: 18 },
+  { x: 455, y: 492, rx: 30, ry: 20 },
+  { x: 565, y: 446, rx: 24, ry: 16 },
+];
+
+const level1Goal = { x: 805, y: 455, radius: 24 };
 
 const player = {
   x: 195,
@@ -78,6 +89,10 @@ function closeModal() {
 }
 
 playBtn.addEventListener("click", () => {
+  gameStarted = true;
+  levelCompleted = false;
+  player.x = 175;
+  player.y = 465;
   menuOverlay.classList.add("hidden");
 });
 
@@ -117,7 +132,7 @@ function update(deltaTime) {
 
   // Sneak mode (hold C or Ctrl)
   player.isSneaking =
-    menuOverlay.classList.contains("hidden") &&
+    gameStarted &&
     Boolean(keys["KeyC"] || keys["ControlLeft"] || keys["ControlRight"]);
 
   // Dash cooldown & trigger (Space or Shift, disabled while sneaking)
@@ -127,11 +142,11 @@ function update(deltaTime) {
 
   const dashPressed = keys["Space"] || keys["ShiftLeft"] || keys["ShiftRight"];
   if (
+    gameStarted &&
     dashPressed &&
     !player.isDashing &&
     !player.isSneaking &&
-    player.dashCooldownTimer <= 0 &&
-    menuOverlay.classList.contains("hidden")
+    player.dashCooldownTimer <= 0
   ) {
     player.isDashing = true;
     player.dashTime = player.dashDuration;
@@ -190,6 +205,29 @@ function update(deltaTime) {
 
   player.x = Math.max(minX, Math.min(maxX, player.x));
   player.y = Math.max(minY, Math.min(maxY, player.y));
+
+  // Push player smoothly out of static cave obstacles
+  for (const obs of level1Obstacles) {
+    const dx = player.x - obs.x;
+    const dy = player.y - obs.y;
+    const dist = Math.hypot(dx / (obs.rx + 14), dy / (obs.ry + 10));
+    if (dist < 1 && dist > 0.001) {
+      player.x = obs.x + (dx / dist);
+      player.y = obs.y + (dy / dist);
+    }
+  }
+
+  // Check Level 1 goal (reaching the treasure chest)
+  if (gameStarted && !levelCompleted) {
+    const distToGoal = Math.hypot(player.x - level1Goal.x, player.y - level1Goal.y);
+    if (distToGoal < level1Goal.radius + 16) {
+      levelCompleted = true;
+      openModal(
+        "Level 1 Complete!",
+        "You navigated the two-step cave pathway and claimed the Dragon's Treasure!"
+      );
+    }
+  }
 
   for (const light of magicalLights) {
     light.y -= light.speedY * deltaTime;
@@ -284,7 +322,7 @@ function drawRockyWalls() {
   ctx.closePath();
   ctx.fill();
 
-  // Right rocky wall framing the entrance
+  // Right rocky wall framing the chamber
   ctx.beginPath();
   ctx.moveTo(canvas.width, 0);
   ctx.lineTo(canvas.width - 115, 0);
@@ -292,7 +330,23 @@ function drawRockyWalls() {
   ctx.lineTo(canvas.width - 110, 260);
   ctx.lineTo(canvas.width - 78, 365);
   ctx.lineTo(canvas.width - 108, 425);
-  ctx.lineTo(canvas.width, 425);
+  ctx.lineTo(canvas.width - 70, canvas.height);
+  ctx.lineTo(canvas.width, canvas.height);
+  ctx.closePath();
+  ctx.fill();
+
+  // Foreground bottom rocky rim to enclose the 360-degree underground room
+  ctx.fillStyle = "#06050b";
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height);
+  ctx.lineTo(0, canvas.height - 22);
+  ctx.lineTo(140, canvas.height - 14);
+  ctx.lineTo(310, canvas.height - 24);
+  ctx.lineTo(490, canvas.height - 12);
+  ctx.lineTo(680, canvas.height - 22);
+  ctx.lineTo(840, canvas.height - 14);
+  ctx.lineTo(canvas.width, canvas.height - 24);
+  ctx.lineTo(canvas.width, canvas.height);
   ctx.closePath();
   ctx.fill();
 }
@@ -361,6 +415,20 @@ function drawStoneFloor() {
   ctx.fillStyle = "rgba(130, 185, 255, 0.14)";
   ctx.fillRect(0, floorY, canvas.width, 3);
 
+  // Two-step cave pathway: Step 1 (left) -> Stone Steps -> Step 2 (right)
+  ctx.fillStyle = "rgba(255, 215, 140, 0.06)";
+  ctx.fillRect(110, floorY + 8, 300, canvas.height - floorY - 30);
+
+  // Connecting stone steps
+  ctx.fillStyle = "#2d2a42";
+  for (let s = 0; s < 3; s++) {
+    ctx.fillRect(410 + s * 16, floorY + 6 - s * 2, 14, canvas.height - floorY - 28);
+  }
+
+  // Step 2 elevated stone pathway
+  ctx.fillStyle = "rgba(120, 195, 255, 0.07)";
+  ctx.fillRect(460, floorY + 2, 390, canvas.height - floorY - 24);
+
   // Stone slab seams
   ctx.strokeStyle = "rgba(8, 7, 14, 0.65)";
   ctx.lineWidth = 2;
@@ -370,6 +438,54 @@ function drawStoneFloor() {
     ctx.lineTo(x - 18, canvas.height);
     ctx.stroke();
   }
+}
+
+function drawObstacles() {
+  for (const obs of level1Obstacles) {
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(obs.x, obs.y + obs.ry * 0.4, obs.rx + 4, obs.ry * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Static cave boulder
+    const grad = ctx.createRadialGradient(
+      obs.x - obs.rx * 0.3,
+      obs.y - obs.ry * 0.4,
+      3,
+      obs.x,
+      obs.y,
+      obs.rx + 6
+    );
+    grad.addColorStop(0, "#4a4663");
+    grad.addColorStop(0.6, "#2a273b");
+    grad.addColorStop(1, "#14121f");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(obs.x, obs.y, obs.rx, obs.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawLevelGoal() {
+  const { x, y } = level1Goal;
+  const pulse = 0.75 + Math.sin(elapsedTime * 3) * 0.25;
+
+  // Golden treasure glow
+  const glow = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, 42);
+  glow.addColorStop(0, `rgba(255, 215, 90, ${0.45 * pulse})`);
+  glow.addColorStop(1, "rgba(255, 215, 90, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y - 6, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Treasure chest
+  ctx.fillStyle = "#6e3b18";
+  ctx.fillRect(x - 16, y - 14, 32, 20);
+  ctx.fillStyle = "#f2c14e";
+  ctx.fillRect(x - 16, y - 14, 32, 4);
+  ctx.fillRect(x - 3, y - 10, 6, 8);
 }
 
 function drawSleepingDragon() {
@@ -616,6 +732,24 @@ function drawAdventurer() {
 
   // Warm golden aura (dims to a cool stealthy blue-silver tint when sneaking)
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
+  if (gameStarted) {
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
+    ctx.strokeStyle = "#c99746";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(canvas.width - 118, 18, 100, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f6d58e";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LEVEL 1", canvas.width - 68, 34);
+    ctx.restore();
+  }
+
   if (player.isSneaking) {
     aura.addColorStop(0, "rgba(110, 190, 255, 0.24)");
     aura.addColorStop(0.6, "rgba(80, 140, 210, 0.08)");
@@ -751,18 +885,38 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   drawBackground();
-  drawRockyWalls();
 
   for (const crystal of crystals) {
     drawCrystalCluster(crystal.x, crystal.y, crystal.scale, crystal.tilt);
   }
 
   drawStoneFloor();
+  drawObstacles();
+  drawLevelGoal();
   drawSleepingDragon();
   drawDragonFlames();
   drawDashTrail();
   drawAdventurer();
+  drawRockyWalls();
   drawAtmosphere();
+
+  if (gameStarted) {
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
+    ctx.strokeStyle = "#c99746";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(canvas.width - 118, 18, 100, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f6d58e";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LEVEL 1", canvas.width - 68, 34);
+    ctx.restore();
+  }
 
   if (player.isSneaking) {
     ctx.save();
