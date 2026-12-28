@@ -47,7 +47,7 @@ const levels = {
     playerStart: { x: 145, y: 290 },
     dragonPos: { x: 690, y: 270 },
     goal: { x: 820, y: 155, radius: 26 },
-    awarenessMultiplier: 1.35,
+    awarenessMultiplier: 1.6,
     floorInner: "#241938",
     floorMid: "#150e24",
     floorOuter: "#090612",
