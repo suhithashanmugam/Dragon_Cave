@@ -23,6 +23,10 @@ const gameOverReason = document.getElementById("gameOverReason");
 const gameOverScore = document.getElementById("gameOverScore");
 const gameOverRestartBtn = document.getElementById("gameOverRestartBtn");
 const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
+const victoryOverlay = document.getElementById("victoryOverlay");
+const victoryScore = document.getElementById("victoryScore");
+const playAgainBtn = document.getElementById("playAgainBtn");
+const victoryMenuBtn = document.getElementById("victoryMenuBtn");
 
 // Web Audio API Synthesizer for Ambient Music & Sound Effects
 let audioCtx = null;
@@ -343,6 +347,18 @@ gameOverMenuBtn.addEventListener("click", () => {
   menuOverlay.classList.remove("hidden");
 });
 
+playAgainBtn.addEventListener("click", () => {
+  victoryOverlay.classList.add("hidden");
+  score = 0;
+  loadLevel(1);
+});
+
+victoryMenuBtn.addEventListener("click", () => {
+  victoryOverlay.classList.add("hidden");
+  gameStarted = false;
+  menuOverlay.classList.remove("hidden");
+});
+
 function closeModal() {
   modalOverlay.classList.add("hidden");
   if (gameStarted && levelCompleted && currentLevel === 1) {
@@ -636,10 +652,8 @@ function update(deltaTime) {
         );
       } else {
         score += 1000;
-        openModal(
-          "Victory! You Conquered Dragon Cave!",
-          `You mastered the final level with a Final Score of ${score}!`
-        );
+        victoryScore.textContent = `FINAL SCORE: ${score}`;
+        victoryOverlay.classList.remove("hidden");
       }
     }
   }
