@@ -219,6 +219,110 @@ function drawStoneFloor() {
   }
 }
 
+function drawAdventurer() {
+  const x = 195;
+  const floorY = 420;
+  const bob = Math.sin(elapsedTime * 2.6) * 2.5;
+
+  // Warm golden aura so the character stands out clearly against the dark cave
+  const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
+  aura.addColorStop(0, "rgba(255, 210, 90, 0.35)");
+  aura.addColorStop(0.6, "rgba(255, 165, 45, 0.12)");
+  aura.addColorStop(1, "rgba(255, 165, 45, 0)");
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(x, floorY - 45, 68, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ground shadow
+  ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.beginPath();
+  ctx.ellipse(x, floorY + 2, 22, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(x, floorY + bob);
+
+  // Flowing crimson-amber cape
+  const capeWave = Math.sin(elapsedTime * 3.2) * 4;
+  const capeGrad = ctx.createLinearGradient(-22, -62, -4, -10);
+  capeGrad.addColorStop(0, "#b83227");
+  capeGrad.addColorStop(1, "#5c1312");
+  ctx.fillStyle = capeGrad;
+  ctx.beginPath();
+  ctx.moveTo(-6, -60);
+  ctx.quadraticCurveTo(-24 + capeWave, -35, -20 + capeWave, -8);
+  ctx.lineTo(-4, -14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Golden boots / legs
+  ctx.fillStyle = "#b87d24";
+  ctx.fillRect(-10, -22, 7, 20);
+  ctx.fillRect(3, -22, 7, 20);
+  ctx.fillStyle = "#f7cf68";
+  ctx.fillRect(-11, -6, 9, 6);
+  ctx.fillRect(3, -6, 9, 6);
+
+  // Golden breastplate / torso
+  const armorGrad = ctx.createLinearGradient(-12, -62, 12, -22);
+  armorGrad.addColorStop(0, "#ffe896");
+  armorGrad.addColorStop(0.5, "#e0a534");
+  armorGrad.addColorStop(1, "#8c5b14");
+  ctx.fillStyle = armorGrad;
+  ctx.beginPath();
+  ctx.roundRect(-12, -60, 24, 38, 5);
+  ctx.fill();
+
+  // Glowing chest emblem
+  ctx.fillStyle = "#70e4ff";
+  ctx.beginPath();
+  ctx.arc(0, -45, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden pauldrons (shoulder armor)
+  ctx.fillStyle = "#f7cf68";
+  ctx.beginPath();
+  ctx.arc(-13, -55, 7, 0, Math.PI * 2);
+  ctx.arc(13, -55, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crested golden helm
+  ctx.fillStyle = "#f5c85c";
+  ctx.beginPath();
+  ctx.arc(0, -72, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Helm crest / plume
+  ctx.fillStyle = "#ffd97d";
+  ctx.beginPath();
+  ctx.moveTo(-3, -83);
+  ctx.quadraticCurveTo(0, -96, 8, -86);
+  ctx.lineTo(3, -80);
+  ctx.closePath();
+  ctx.fill();
+
+  // Visor & glowing eyes
+  ctx.fillStyle = "#1c1218";
+  ctx.fillRect(-7, -74, 15, 5);
+  ctx.fillStyle = "#7ef0ff";
+  ctx.fillRect(1, -73, 4, 3);
+
+  // Gleaming golden sword held forward
+  ctx.save();
+  ctx.translate(15, -42);
+  ctx.rotate(-0.35);
+  ctx.fillStyle = "#fff2b2";
+  ctx.fillRect(-2, -32, 4, 28);
+  ctx.fillStyle = "#d48f2a";
+  ctx.fillRect(-7, -4, 14, 4);
+  ctx.fillStyle = "#6e3b14";
+  ctx.fillRect(-2, 0, 4, 8);
+  ctx.restore();
+
+  ctx.restore();
+}
+
 function drawAtmosphere() {
   // Soft mysterious mist above the stone pathway
   const mistGrad = ctx.createLinearGradient(0, 320, 0, 440);
@@ -250,6 +354,7 @@ function draw() {
   }
 
   drawStoneFloor();
+  drawAdventurer();
   drawAtmosphere();
 }
 
