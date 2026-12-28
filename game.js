@@ -1,6 +1,7 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const menuOverlay = document.getElementById("menuOverlay");
 const playBtn = document.getElementById("playBtn");
 const instructionsBtn = document.getElementById("instructionsBtn");
 const settingsBtn = document.getElementById("settingsBtn");
@@ -11,6 +12,26 @@ const closeModalBtn = document.getElementById("closeModalBtn");
 
 let lastTime = 0;
 let elapsedTime = 0;
+
+const player = {
+  x: 195,
+  y: 445,
+  vx: 0,
+  vy: 0,
+  speed: 240,
+  facing: 1,
+  walkCycle: 0,
+};
+
+const keys = {};
+
+window.addEventListener("keydown", (e) => {
+  keys[e.code] = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+});
 
 // Magical floating light motes
 const magicalLights = Array.from({ length: 42 }, () => ({
@@ -44,7 +65,7 @@ function closeModal() {
 }
 
 playBtn.addEventListener("click", () => {
-  openModal("Dragon Cave", "Gameplay is coming soon. Prepare for your adventure!");
+  menuOverlay.classList.add("hidden");
 });
 
 instructionsBtn.addEventListener("click", () => {
@@ -65,6 +86,47 @@ modalOverlay.addEventListener("click", (e) => {
 
 function update(deltaTime) {
   elapsedTime += deltaTime;
+
+  let moveX = 0;
+  let moveY = 0;
+
+  if (keys["ArrowLeft"] || keys["KeyA"]) moveX -= 1;
+  if (keys["ArrowRight"] || keys["KeyD"]) moveX += 1;
+  if (keys["ArrowUp"] || keys["KeyW"]) moveY -= 1;
+  if (keys["ArrowDown"] || keys["KeyS"]) moveY += 1;
+
+  // Normalize diagonal movement
+  if (moveX !== 0 && moveY !== 0) {
+    const inv = 1 / Math.SQRT2;
+    moveX *= inv;
+    moveY *= inv;
+  }
+
+  // Smooth velocity interpolation
+  const smoothing = Math.min(1, deltaTime * 14);
+  player.vx += (moveX * player.speed - player.vx) * smoothing;
+  player.vy += (moveY * player.speed * 0.65 - player.vy) * smoothing;
+
+  player.x += player.vx * deltaTime;
+  player.y += player.vy * deltaTime;
+
+  if (moveX !== 0) {
+    player.facing = moveX > 0 ? 1 : -1;
+  }
+
+  const speedMag = Math.hypot(player.vx, player.vy);
+  if (speedMag > 10) {
+    player.walkCycle += deltaTime * 10;
+  }
+
+  // Keep player inside the cave boundaries (rocky walls & stone floor)
+  const minX = 130;
+  const maxX = canvas.width - 130;
+  const minY = 420;
+  const maxY = canvas.height - 16;
+
+  player.x = Math.max(minX, Math.min(maxX, player.x));
+  player.y = Math.max(minY, Math.min(maxY, player.y));
 
   for (const light of magicalLights) {
     light.y -= light.speedY * deltaTime;
@@ -220,9 +282,11 @@ function drawStoneFloor() {
 }
 
 function drawAdventurer() {
-  const x = 195;
-  const floorY = 420;
-  const bob = Math.sin(elapsedTime * 2.6) * 2.5;
+  const x = player.x;
+  const floorY = player.y;
+  const isMoving = Math.hypot(player.vx, player.vy) > 15;
+  const bob = isMoving ? Math.abs(Math.sin(player.walkCycle)) * -3.5 : Math.sin(elapsedTime * 2.6) * 2.5;
+  const legSwing = isMoving ? Math.sin(player.walkCycle) * 4 : 0;
 
   // Warm golden aura so the character stands out clearly against the dark cave
   const aura = ctx.createRadialGradient(x, floorY - 45, 8, x, floorY - 45, 68);
@@ -242,9 +306,10 @@ function drawAdventurer() {
 
   ctx.save();
   ctx.translate(x, floorY + bob);
+  ctx.scale(player.facing, 1);
 
   // Flowing crimson-amber cape
-  const capeWave = Math.sin(elapsedTime * 3.2) * 4;
+  const capeWave = Math.sin(elapsedTime * 3.2) * 4 - (isMoving ? 5 : 0);
   const capeGrad = ctx.createLinearGradient(-22, -62, -4, -10);
   capeGrad.addColorStop(0, "#b83227");
   capeGrad.addColorStop(1, "#5c1312");
@@ -258,11 +323,11 @@ function drawAdventurer() {
 
   // Golden boots / legs
   ctx.fillStyle = "#b87d24";
-  ctx.fillRect(-10, -22, 7, 20);
-  ctx.fillRect(3, -22, 7, 20);
+  ctx.fillRect(-10 + legSwing, -22, 7, 20);
+  ctx.fillRect(3 - legSwing, -22, 7, 20);
   ctx.fillStyle = "#f7cf68";
-  ctx.fillRect(-11, -6, 9, 6);
-  ctx.fillRect(3, -6, 9, 6);
+  ctx.fillRect(-11 + legSwing, -6, 9, 6);
+  ctx.fillRect(3 - legSwing, -6, 9, 6);
 
   // Golden breastplate / torso
   const armorGrad = ctx.createLinearGradient(-12, -62, 12, -22);
