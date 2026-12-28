@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dragon Cave</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <div id="menuOverlay" class="menu-overlay">
+      <div class="title-group">
+        <h1 class="game-title">DRAGON CAVE</h1>
+        <p class="game-subtitle">Enter the Depths. Awaken the Flame.</p>
+      </div>
+
+      <nav class="menu-buttons" aria-label="Main Menu">
+        <button id="playBtn" class="menu-btn primary" type="button">Play</button>
+        <button id="instructionsBtn" class="menu-btn" type="button">Instructions</button>
+        <button id="settingsBtn" class="menu-btn" type="button">Settings</button>
+      </nav>
+    </div>
+
+    <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-box">
+        <h2 id="modalTitle" class="modal-title"></h2>
+        <p id="modalBody" class="modal-body"></p>
+        <button id="closeModalBtn" class="menu-btn" type="button">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
