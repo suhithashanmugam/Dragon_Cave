@@ -21,6 +21,7 @@ let dragonAlerted = false;
 const levels = {
   1: {
     name: "LEVEL 1",
+    timeLimit: 60,
     playerStart: { x: 160, y: 290 },
     dragonPos: { x: 680, y: 260 },
     goal: { x: 810, y: 290, radius: 26 },
@@ -44,6 +45,7 @@ const levels = {
   },
   2: {
     name: "LEVEL 2 (FINAL)",
+    timeLimit: 90,
     playerStart: { x: 145, y: 290 },
     dragonPos: { x: 690, y: 270 },
     goal: { x: 820, y: 155, radius: 26 },
@@ -91,6 +93,7 @@ function loadLevel(levelNum) {
   dragonAwareness = 0;
   dragonAlerted = false;
   relicCount = 0;
+  timeLeft = lvl.timeLimit;
   relicEffects.length = 0;
   for (const relic of lvl.relics) {
     relic.collected = false;
@@ -110,6 +113,7 @@ function loadLevel(levelNum) {
 
 let relicCount = 0;
 let score = 0;
+let timeLeft = 60;
 const relicEffects = [];
 
 const player = {
@@ -331,6 +335,18 @@ function update(deltaTime) {
       if (gameStarted && obs.type === "stalagmite") {
         damagePlayer(25);
       }
+    }
+  }
+
+  // Level countdown timer
+  if (gameStarted && !levelCompleted && !dragonAlerted) {
+    timeLeft = Math.max(0, timeLeft - deltaTime);
+    if (timeLeft <= 0) {
+      dragonAlerted = true;
+      openModal(
+        "Time's Up! Game Over",
+        "You ran out of time in the Dragon's Chamber! Click Back to retry."
+      );
     }
   }
 
@@ -1143,6 +1159,12 @@ function drawAdventurer() {
     ctx.font = "bold 11px Georgia, serif";
     ctx.textAlign = "left";
     ctx.fillText(`HEALTH: ${player.health}%`, hpX, hpY - 12);
+
+    // Countdown Timer (top-left below health)
+    const secs = Math.ceil(timeLeft);
+    ctx.fillStyle = secs <= 15 ? "#ff5c5c" : "#f6d58e";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.fillText(`TIME: ${secs}s`, hpX, hpY + 26);
     ctx.restore();
 
     // Level badge (top-right)
@@ -1405,6 +1427,12 @@ function draw() {
     ctx.font = "bold 11px Georgia, serif";
     ctx.textAlign = "left";
     ctx.fillText(`HEALTH: ${player.health}%`, hpX, hpY - 12);
+
+    // Countdown Timer (top-left below health)
+    const secs = Math.ceil(timeLeft);
+    ctx.fillStyle = secs <= 15 ? "#ff5c5c" : "#f6d58e";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.fillText(`TIME: ${secs}s`, hpX, hpY + 26);
     ctx.restore();
 
     // Level badge (top-right)
