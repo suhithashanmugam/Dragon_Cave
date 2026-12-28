@@ -292,14 +292,14 @@ function update(deltaTime) {
     }
   }
 
-  // Check Level 1 goal (reaching the treasure chest)
-  if (gameStarted && !levelCompleted && !dragonAlerted) {
+  // Check Level 1 goal (unlocked magical runic gate)
+  if (gameStarted && !levelCompleted && !dragonAlerted && relicCount >= level1Relics.length) {
     const distToGoal = Math.hypot(player.x - level1Goal.x, player.y - level1Goal.y);
     if (distToGoal < level1Goal.radius + 16) {
       levelCompleted = true;
       openModal(
         "Level 1 Complete!",
-        "You navigated the two-step cave pathway and claimed the Dragon's Treasure!"
+        "You collected all the magical relics, unlocked the Runic Gate, and escaped the Dragon's Chamber!"
       );
     }
   }
@@ -633,23 +633,55 @@ function drawRelicEffects() {
 
 function drawLevelGoal() {
   const { x, y } = level1Goal;
+  const isUnlocked = relicCount >= level1Relics.length;
   const pulse = 0.75 + Math.sin(elapsedTime * 3) * 0.25;
 
-  // Golden treasure glow
-  const glow = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, 42);
-  glow.addColorStop(0, `rgba(255, 215, 90, ${0.45 * pulse})`);
-  glow.addColorStop(1, "rgba(255, 215, 90, 0)");
+  // Portal / gate aura
+  const glow = ctx.createRadialGradient(x, y - 28, 6, x, y - 28, 52);
+  if (isUnlocked) {
+    glow.addColorStop(0, `rgba(110, 235, 255, ${0.55 * pulse})`);
+    glow.addColorStop(1, "rgba(110, 235, 255, 0)");
+  } else {
+    glow.addColorStop(0, "rgba(160, 80, 120, 0.22)");
+    glow.addColorStop(1, "rgba(160, 80, 120, 0)");
+  }
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(x, y - 6, 42, 0, Math.PI * 2);
+  ctx.arc(x, y - 28, 52, 0, Math.PI * 2);
   ctx.fill();
 
-  // Treasure chest
-  ctx.fillStyle = "#6e3b18";
-  ctx.fillRect(x - 16, y - 14, 32, 20);
-  ctx.fillStyle = "#f2c14e";
-  ctx.fillRect(x - 16, y - 14, 32, 4);
-  ctx.fillRect(x - 3, y - 10, 6, 8);
+  // Stone runic arch
+  ctx.strokeStyle = isUnlocked ? "#8ee8ff" : "#4b435c";
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(x, y - 22, 24, Math.PI, 0);
+  ctx.lineTo(x + 24, y + 6);
+  ctx.moveTo(x - 24, y - 22);
+  ctx.lineTo(x - 24, y + 6);
+  ctx.stroke();
+
+  // Swirling portal inside the gate when unlocked
+  if (isUnlocked) {
+    const portalGrad = ctx.createRadialGradient(x, y - 16, 2, x, y - 16, 22);
+    portalGrad.addColorStop(0, "#ffffff");
+    portalGrad.addColorStop(0.5, "rgba(90, 220, 255, 0.85)");
+    portalGrad.addColorStop(1, "rgba(40, 100, 200, 0.15)");
+    ctx.fillStyle = portalGrad;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 14, 17, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "rgba(18, 14, 28, 0.75)";
+    ctx.beginPath();
+    ctx.ellipse(x, y - 14, 17, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Gate status label
+  ctx.fillStyle = isUnlocked ? "#b8f4ff" : "#c79aa8";
+  ctx.font = "bold 11px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(isUnlocked ? "RUNIC GATE OPEN" : `LOCKED (${relicCount}/${level1Relics.length})`, x, y - 54);
 }
 
 function drawSleepingDragon() {
