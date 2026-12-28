@@ -68,6 +68,10 @@ const levels = {
       { x: 610, y: 355, collected: false },
       { x: 765, y: 425, collected: false },
     ],
+    seals: [
+      { x: 185, y: 425, activated: false },
+      { x: 530, y: 145, activated: false },
+    ],
   },
 };
 
@@ -85,6 +89,11 @@ function loadLevel(levelNum) {
   relicEffects.length = 0;
   for (const relic of lvl.relics) {
     relic.collected = false;
+  }
+  if (lvl.seals) {
+    for (const seal of lvl.seals) {
+      seal.activated = false;
+    }
   }
   player.x = lvl.playerStart.x;
   player.y = lvl.playerStart.y;
@@ -346,12 +355,24 @@ function update(deltaTime) {
     }
   }
 
+  // Check Level 2 Runic Seals activation
+  if (gameStarted && !dragonAlerted && activeLevel.seals) {
+    for (const seal of activeLevel.seals) {
+      if (!seal.activated && Math.hypot(player.x - seal.x, player.y - seal.y) < 30) {
+        seal.activated = true;
+        relicEffects.push({ x: seal.x, y: seal.y - 10, radius: 10, alpha: 1 });
+      }
+    }
+  }
+
   // Check Level goal (unlocked magical runic gate)
+  const sealsReady = !activeLevel.seals || activeLevel.seals.every((s) => s.activated);
   if (
     gameStarted &&
     !levelCompleted &&
     !dragonAlerted &&
-    relicCount >= activeLevel.relics.length
+    relicCount >= activeLevel.relics.length &&
+    sealsReady
   ) {
     const distToGoal = Math.hypot(
       player.x - activeLevel.goal.x,
@@ -627,6 +648,25 @@ function drawObstacles() {
   }
 }
 
+function drawSeals() {
+  const seals = getActiveLevel().seals;
+  if (!seals) return;
+  for (const seal of seals) {
+    ctx.save();
+    ctx.strokeStyle = seal.activated ? "#ffd97d" : "#6c5b8c";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(seal.x, seal.y, 16, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (seal.activated) {
+      ctx.fillStyle = "rgba(255, 200, 80, 0.35)";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 function drawRelics() {
   for (const relic of getActiveLevel().relics) {
     if (relic.collected) continue;
@@ -683,7 +723,8 @@ function drawRelicEffects() {
 function drawLevelGoal() {
   const lvl = getActiveLevel();
   const { x, y } = lvl.goal;
-  const isUnlocked = relicCount >= lvl.relics.length;
+  const sealsReady = !lvl.seals || lvl.seals.every((s) => s.activated);
+  const isUnlocked = relicCount >= lvl.relics.length && sealsReady;
   const pulse = 0.75 + Math.sin(elapsedTime * 3) * 0.25;
 
   // Portal / gate aura
@@ -1039,6 +1080,21 @@ function drawAdventurer() {
     ctx.fillStyle = "#b8f4ff";
     ctx.font = "bold 13px Georgia, serif";
     ctx.fillText(`RELICS: ${relicCount} / ${getActiveLevel().relics.length}`, canvas.width - 78, 73);
+
+    const seals = getActiveLevel().seals;
+    if (seals) {
+      const activeSeals = seals.filter((s) => s.activated).length;
+      ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
+      ctx.strokeStyle = "#ffd97d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(canvas.width - 138, 94, 120, 30, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe59e";
+      ctx.fillText(`SEALS: ${activeSeals} / ${seals.length}`, canvas.width - 78, 109);
+    }
     ctx.restore();
   }
 
@@ -1184,6 +1240,7 @@ function draw() {
 
   drawStoneFloor();
   drawObstacles();
+  drawSeals();
   drawRelics();
   drawLevelGoal();
   drawSleepingDragon();
@@ -1251,6 +1308,21 @@ function draw() {
     ctx.fillStyle = "#b8f4ff";
     ctx.font = "bold 13px Georgia, serif";
     ctx.fillText(`RELICS: ${relicCount} / ${getActiveLevel().relics.length}`, canvas.width - 78, 73);
+
+    const seals = getActiveLevel().seals;
+    if (seals) {
+      const activeSeals = seals.filter((s) => s.activated).length;
+      ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
+      ctx.strokeStyle = "#ffd97d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(canvas.width - 138, 94, 120, 30, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe59e";
+      ctx.fillText(`SEALS: ${activeSeals} / ${seals.length}`, canvas.width - 78, 109);
+    }
     ctx.restore();
   }
 
