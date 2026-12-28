@@ -109,11 +109,13 @@ function loadLevel(levelNum) {
   player.vy = 0;
   player.health = player.maxHealth;
   player.invulnTimer = 0;
+  screenFade = 1;
 }
 
 let relicCount = 0;
 let score = 0;
 let timeLeft = 60;
+let screenFade = 1;
 const relicEffects = [];
 
 const player = {
@@ -226,6 +228,9 @@ modalOverlay.addEventListener("click", (e) => {
 
 function update(deltaTime) {
   elapsedTime += deltaTime;
+  if (screenFade > 0) {
+    screenFade = Math.max(0, screenFade - deltaTime * 1.8);
+  }
 
   let moveX = 0;
   let moveY = 0;
@@ -1365,7 +1370,7 @@ function drawAtmosphere() {
   ctx.fillStyle = mistGrad;
   ctx.fillRect(0, 320, canvas.width, 120);
 
-  // Magical floating lights
+  // Magical floating lights & cave dust
   for (const light of magicalLights) {
     ctx.beginPath();
     ctx.arc(light.x, light.y, light.radius, 0, Math.PI * 2);
@@ -1373,6 +1378,18 @@ function drawAtmosphere() {
       ? `rgba(110, 215, 255, ${light.alpha})`
       : `rgba(255, 185, 110, ${light.alpha * 0.85})`;
     ctx.fill();
+  }
+
+  // Twinkling crystal sparkles
+  for (const c of crystals) {
+    const twinkle = Math.max(0, Math.sin(elapsedTime * 3.8 + c.x));
+    if (twinkle > 0.35) {
+      const sx = c.x + Math.sin(elapsedTime + c.y) * 14;
+      const sy = c.y - 18 * c.scale + Math.cos(elapsedTime * 1.4 + c.x) * 10;
+      ctx.fillStyle = `rgba(210, 250, 255, ${twinkle * 0.85})`;
+      ctx.fillRect(sx - 1.5, sy - 4, 3, 8);
+      ctx.fillRect(sx - 4, sy - 1.5, 8, 3);
+    }
   }
 }
 
@@ -1529,6 +1546,11 @@ function draw() {
     ctx.textBaseline = "middle";
     ctx.fillText("SNEAKING", 77, 72);
     ctx.restore();
+  }
+
+  if (screenFade > 0) {
+    ctx.fillStyle = `rgba(6, 5, 12, ${screenFade})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 }
 
