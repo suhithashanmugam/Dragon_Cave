@@ -109,6 +109,7 @@ function loadLevel(levelNum) {
 }
 
 let relicCount = 0;
+let score = 0;
 const relicEffects = [];
 
 const player = {
@@ -198,6 +199,7 @@ function closeModal() {
 
 playBtn.addEventListener("click", () => {
   gameStarted = true;
+  score = 0;
   loadLevel(1);
   menuOverlay.classList.add("hidden");
 });
@@ -370,6 +372,7 @@ function update(deltaTime) {
         if (dist < 30) {
           relic.collected = true;
           relicCount += 1;
+          score += 100;
           relicEffects.push({ x: relic.x, y: relic.y - 14, radius: 8, alpha: 1 });
         }
       }
@@ -391,6 +394,7 @@ function update(deltaTime) {
     for (const seal of activeLevel.seals) {
       if (!seal.activated && Math.hypot(player.x - seal.x, player.y - seal.y) < 30) {
         seal.activated = true;
+        score += 250;
         relicEffects.push({ x: seal.x, y: seal.y - 10, radius: 10, alpha: 1 });
       }
     }
@@ -425,14 +429,16 @@ function update(deltaTime) {
     if (distToGoal < activeLevel.goal.radius + 16) {
       levelCompleted = true;
       if (currentLevel === 1) {
+        score += 500;
         openModal(
           "Level 1 Complete!",
-          "You unlocked the Runic Gate! Click Back to enter the Final Level."
+          `You unlocked the Runic Gate! Current Score: ${score}. Click Back to enter the Final Level.`
         );
       } else {
+        score += 1000;
         openModal(
           "Victory! You Conquered Dragon Cave!",
-          "You mastered the final level, outsmarted the sleeping dragon, and escaped with all the magical relics!"
+          `You mastered the final level with a Final Score of ${score}!`
         );
       }
     }
@@ -1183,6 +1189,10 @@ function drawAdventurer() {
     ctx.font = "bold 11px Georgia, serif";
     ctx.fillText("DRAGON AWARENESS", canvas.width / 2, barY - 12);
 
+    ctx.fillStyle = "#ffe59e";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.fillText(`SCORE: ${score}`, canvas.width / 2, barY + 28);
+
     // Relic counter (top-right below Level 1)
     ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
     ctx.strokeStyle = "#70d6ff";
@@ -1440,6 +1450,10 @@ function draw() {
     ctx.fillStyle = "#e6d8c3";
     ctx.font = "bold 11px Georgia, serif";
     ctx.fillText("DRAGON AWARENESS", canvas.width / 2, barY - 12);
+
+    ctx.fillStyle = "#ffe59e";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.fillText(`SCORE: ${score}`, canvas.width / 2, barY + 28);
 
     // Relic counter (top-right below Level 1)
     ctx.fillStyle = "rgba(12, 18, 32, 0.78)";
